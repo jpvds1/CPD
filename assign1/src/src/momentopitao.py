@@ -7,11 +7,11 @@ def onMult(m_ar, m_br):
     phc = []
 
     for i in range(0, m_ar):
-        for i in range(0, m_ar):
+        for j in range(0, m_ar):
             pha.append(1.0)
     
     for i in range(0, m_br):
-        for i in range(0, m_br):
+        for j in range(0, m_br):
             phb.append(i + 1.0)
 
     startTime = time.perf_counter()
@@ -41,11 +41,11 @@ def onMultLine(m_ar, m_br):
     phc = []
 
     for i in range(0, m_ar):
-        for i in range(0, m_ar):
+        for j in range(0, m_ar):
             pha.append(1.0)
     
     for i in range(0, m_br):
-        for i in range(0, m_br):
+        for j in range(0, m_br):
             phb.append(i + 1.0)
 
     startTime = time.perf_counter()
@@ -72,12 +72,12 @@ def onMultBlock(m_ar, m_br, blockSize):
     phc = []
 
     for i in range(0, m_ar):
-        for i in range(0, m_ar):
+        for j in range(0, m_ar):
             pha.append(1.0)
             phc.append(0.0)
     
     for i in range(0, m_br):
-        for i in range(0, m_br):
+        for j in range(0, m_br):
             phb.append(i + 1.0)
 
 
@@ -93,7 +93,7 @@ def onMultBlock(m_ar, m_br, blockSize):
     
     finalTime = time.perf_counter() - startTime
 
-    print(f"Time: {finalTime} seconds")
+    print(f"Time: {finalTime} seconds\nResult matrix:\n")
 
     for i in range (0, 1, 1):
         for j in range(0, min(10, m_br), 1):
@@ -122,7 +122,7 @@ def main():
         elif operation == 2:
             onMultLine(lin, col)
         elif operation == 3:
-            print("Block size: ", end="")
+            print("Block size? ", end="")
             blockSize = int(input())
             onMultBlock(lin, col, blockSize)
         else:
