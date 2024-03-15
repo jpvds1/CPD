@@ -33,6 +33,10 @@ void OnMult(int m_ar, int m_br)
 		for (j = 0; j < m_br; j++)
 			phb[i * m_br + j] = (double)(i + 1);
 
+	for (i = 0; i < m_ar; i++)
+		for (j = 0; j < m_ar; j++)
+			phc[i * m_ar + j] = (double)0.0;
+
 	Time1 = clock();
 
 	for (i = 0; i < m_ar; i++)
@@ -73,7 +77,7 @@ void OnMultLine(int m_ar, int m_br)
 
 	char st[100];
 	double temp;
-	int i, j, k;
+	int i, j, q;
 
 	double *pha, *phb, *phc;
 
@@ -89,13 +93,20 @@ void OnMultLine(int m_ar, int m_br)
 		for (j = 0; j < m_br; j++)
 			phb[i * m_br + j] = (double)(i + 1);
 
+	for (i = 0; i < m_ar; i++)
+		for (j = 0; j < m_ar; j++)
+			phc[i * m_ar + j] = (double)0.0;
+
 	Time1 = clock();
 
 	for (i = 0; i < m_ar; i++)
 	{
 		for (j = 0; j < m_br; j++)
 		{
-			phc[i * m_br + j] = pha[i] * phb[i * m_br + j];
+			for (q = 0; q < m_ar; q++)
+			{
+				phc[i * m_ar + j] += pha[i * m_ar + q] * phb[q * m_br + j];
+			}
 		}
 	}
 
@@ -124,7 +135,7 @@ void OnMultBlock(int m_ar, int m_br, int bkSize)
 
 	char st[100];
 	double temp;
-	int i, j, k, q;
+	int i, j, q, ii, jj, qq;
 
 	double *pha, *phb, *phc;
 
@@ -140,19 +151,29 @@ void OnMultBlock(int m_ar, int m_br, int bkSize)
 		for (j = 0; j < m_br; j++)
 			phb[i * m_br + j] = (double)(i + 1);
 
+	for (i = 0; i < m_ar; i++)
+		for (j = 0; j < m_ar; j++)
+			phc[i * m_ar + j] = (double)0.0;
+
 	int subN = m_ar / bkSize;
 
 	Time1 = clock();
 
-	for (k = 0; k < subN; k++)
+	for (i = 0; i < m_ar; i += bkSize)
 	{
-		for (q = 0; q < subN; q++)
+		for (j = 0; j < m_ar; j += bkSize)
 		{
-			for (i = 0; i < bkSize; i++)
+			for (q = 0; q < m_br; q += bkSize)
 			{
-				for (j = 0; j < bkSize; j++)
+				for (ii = i; ii < i + bkSize; ii++)
 				{
-					phc[(k*bkSize)+(m_ar*bkSize*q)+i+(j*m_ar)] = pha[(k*bkSize)+(m_ar*bkSize*q)+i] * phb[(k*bkSize)+(m_ar*bkSize*q)+(i * m_br + j)];
+					for (jj = j; jj < j + bkSize; jj++)
+					{
+						for (qq = q; qq < q + bkSize; qq++)
+						{
+							phc[ii * m_ar + qq] += pha[ii * m_ar + jj] * phb[jj * m_br + qq];
+						}
+					}
 				}
 			}
 		}
