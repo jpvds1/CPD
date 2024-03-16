@@ -105,7 +105,7 @@ void OnMultLine(int m_ar, int m_br)
 		{
 			for (q = 0; q < m_ar; q++)
 			{
-				phc[i * m_ar + j] += pha[i * m_ar + q] * phb[q * m_br + j];
+				phc[i * m_ar + q] += pha[i * m_ar + j] * phb[j * m_br + q];
 			}
 		}
 	}
