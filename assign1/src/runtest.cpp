@@ -225,7 +225,7 @@ int main(int argc, char *argv[])
 	int op;
 
 	int EventSet = PAPI_NULL;
-	long long values[2];
+	long long values[5];
 	int ret;
 
 	ret = PAPI_library_init(PAPI_VER_CURRENT);
@@ -236,14 +236,25 @@ int main(int argc, char *argv[])
 	if (ret != PAPI_OK)
 		cout << "ERROR: create eventset" << endl;
 
-	ret = PAPI_add_event(EventSet, PAPI_L1_DCM);
+	ret = PAPI_add_event(EventSet, PAPI_L1_DCM); // L1 data cache misses
 	if (ret != PAPI_OK)
 		cout << "ERROR: PAPI_L1_DCM" << endl;
 
-	ret = PAPI_add_event(EventSet, PAPI_L2_DCM);
+	ret = PAPI_add_event(EventSet, PAPI_L2_DCM); // L2 data cache misses
 	if (ret != PAPI_OK)
 		cout << "ERROR: PAPI_L2_DCM" << endl;
 
+	ret = PAPI_add_event(EventSet, PAPI_FP_OPS); // Floating point operations
+	if (ret != PAPI_OK)
+		cout << "ERROR: PAPI_FP_OPS" << endl;
+
+	ret = PAPI_add_event(EventSet, PAPI_FP_INS); // Floating point instructions
+	if (ret != PAPI_OK)
+		cout << "ERROR: PAPI_FP_INS" << endl;
+
+	ret = PAPI_add_event(EventSet, PAPI_TOT_INS); // Total instructions completed
+	if (ret != PAPI_OK)
+		cout << "ERROR: PAPI_TOT_INS" << endl;
 	op = 1;
 	do
 	{
@@ -284,6 +295,9 @@ int main(int argc, char *argv[])
 			cout << "ERROR: Stop PAPI" << endl;
 		printf("L1 DCM: %lld \n", values[0]);
 		printf("L2 DCM: %lld \n", values[1]);
+		printf("FP_OPS: %lld \n", values[2]);
+		printf("FP_INS: %lld \n", values[3]);
+		printf("TOT_INS: %lld \n", values[4]);
 
 		ret = PAPI_reset(EventSet);
 		if (ret != PAPI_OK)
