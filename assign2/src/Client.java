@@ -48,8 +48,15 @@ public class Client {
     }
 
     public static void main(String[] args) {
-        String serverAddress = "localhost";
-        int serverPort = 8080;
+        String  serverAddress;
+        int serverPort;
+        if (args.length != 2) {
+            serverAddress = "localhost";
+            serverPort = 8080;
+        } else {
+            serverAddress = args[0];
+            serverPort = Integer.parseInt(args[1]);
+        }
         try {
             Client client = new Client(serverAddress, serverPort);
             client.connect();

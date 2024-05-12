@@ -94,7 +94,13 @@ public class Server {
     }
 
     public static void main(String[] args) {
-        int port = 8080;
+        int port;
+        if (args.length != 1) {
+            port = 8080;
+        } else {
+            port = Integer.parseInt(args[0]);
+        }
+        
         Server server = new Server(port);
         server.start();
         server.run();
