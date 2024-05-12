@@ -50,6 +50,7 @@ public class Client {
     public static void main(String[] args) {
         String  serverAddress;
         int serverPort;
+
         if (args.length != 2) {
             serverAddress = "localhost";
             serverPort = 8080;
@@ -57,15 +58,28 @@ public class Client {
             serverAddress = args[0];
             serverPort = Integer.parseInt(args[1]);
         }
+
         try {
             Client client = new Client(serverAddress, serverPort);
             client.connect();
 
-            client.send("Hello, server!");
+            String receivedMessage;
+            while (true) {
+                client.send("Hello from client");
+
+                receivedMessage = client.receive();
+                if (receivedMessage != null && receivedMessage.equals("exit")) {
+                    break;
+                }
+
+                Thread.sleep(1000);
+            }
 
             client.receive();
             client.disconnect();
         } catch (IOException e) {
+            System.out.println("Error: " + e.getMessage());
+        } catch (InterruptedException e) {
             System.out.println("Error: " + e.getMessage());
         }
     }

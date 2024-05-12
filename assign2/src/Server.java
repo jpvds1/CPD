@@ -100,7 +100,7 @@ public class Server {
         } else {
             port = Integer.parseInt(args[0]);
         }
-        
+
         Server server = new Server(port);
         server.start();
         server.run();
