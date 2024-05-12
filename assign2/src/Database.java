@@ -14,15 +14,15 @@ public class Database {
         }
     }
 
-    private Client login(String username, String password, String token) {
-        return new Client();
+    private Player login(String username, String password, String token) {
+        return new Player();
     }
 
-    private Client register(String username, String password, String token) {
-        return new Client();
+    private Player register(String username, String password, String token) {
+        return new Player();
     }
 
-    private Client reconnect(String token) {
-        return new Client();
+    private Player reconnect(String token) {
+        return new Player();
     }
 }
