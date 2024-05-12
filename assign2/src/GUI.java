@@ -1,7 +1,7 @@
 public class GUI {
-    public GUI();
+    public GUI() {}
 
-    public startMenu() {
+    public void startMenu() {
         System.out.println(
                 "Welcome to the game!\n" +
                 "1. Login\n" +
@@ -10,7 +10,7 @@ public class GUI {
         );
     }
 
-    public mainMenu() {
+    public void mainMenu() {
         System.out.println(
                 "Main Menu\n" +
                 "1. Casual Game\n" +
@@ -19,33 +19,33 @@ public class GUI {
         );
     }
 
-    public loginMenu() {
+    public void loginMenu() {
         System.out.println(
                 "Login\n" +
                 "Enter your username: "
         );
     }
 
-    public registerMenu() {
+    public void registerMenu() {
         System.out.println(
                 "Register\n" +
                 "Enter your username: "
         );
     }
 
-    public game() {
+    public void game() {
         System.out.println(
                 "Game stuff"
         );
     }
 
-    public endGame() {
+    public void endGame() {
         System.out.println(
                 "Game over"
         );
     }
 
-    public leaderboard() {
+    public void leaderboard() {
         System.out.println(
                 "Leaderboard"
         );

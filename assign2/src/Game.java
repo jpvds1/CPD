@@ -1,3 +1,6 @@
+import java.net.Socket;
+import java.util.List;
+
 public class Game {
     private List<Socket> userSockets;
 
@@ -8,6 +11,5 @@ public class Game {
     public void start() {
 // Code to start the game
         System.out.println("Starting game with " + userSockets.size() + " players");
-....
     }
 }
