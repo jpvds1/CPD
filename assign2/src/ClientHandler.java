@@ -7,9 +7,12 @@ public class ClientHandler implements Runnable {
     private final SocketChannel clientSocket;
     private final ByteBuffer buffer;
 
+    private Player player;
+
     public ClientHandler(SocketChannel clientSocket) {
         this.clientSocket = clientSocket;
         this.buffer = ByteBuffer.allocate(1024);
+        player = null;
     }
 
     private void disconnectClient() {
@@ -21,7 +24,7 @@ public class ClientHandler implements Runnable {
         }
     }
 
-    private void sendMessage(String message) {
+    public void sendMessage(String message) {
         try {
             clientSocket.write(ByteBuffer.wrap(message.getBytes()));
         } catch (IOException e) {
@@ -89,7 +92,9 @@ public class ClientHandler implements Runnable {
 
         String token = Server.database.getToken(username);
 
-        Server.players.add(new Player(username, 100, token, clientSocket));
+        this.player = new Player(username, 100, token, clientSocket);
+
+        Server.players.add(this);
 
         return true;
     }
@@ -124,7 +129,9 @@ public class ClientHandler implements Runnable {
         response = "REGISTER_SUCCESS";
         sendMessage(response);
 
-        Server.players.add(new Player(username, 100, token, clientSocket));
+        this.player = new Player(username, 100, token, clientSocket);
+
+        Server.players.add(this);
 
         return true;
     }
@@ -141,12 +148,12 @@ public class ClientHandler implements Runnable {
                 sendMessage(response);
                 return true;
             case "CASUAL_REQUEST":
-                Server.casualQueue.add(Server.players.stream().filter(player -> player.getSocketChannel().equals(clientSocket)).findFirst().get());
+                Server.casualQueue.add(this);
                 response = "CASUAL_ACKNOWLEDGE";
                 sendMessage(response);
                 return true;
             case "RANKED_REQUEST":
-                Server.rankedQueue.add(Server.players.stream().filter(player -> player.getSocketChannel().equals(clientSocket)).findFirst().get());
+                Server.rankedQueue.add(this);
                 response = "RANKED_ACKNOWLEDGE";
                 sendMessage(response);
                 return true;
@@ -166,6 +173,14 @@ public class ClientHandler implements Runnable {
                 sendMessage(response);
                 return false;
         }
+    }
+
+    public SocketChannel getSocketChannel() {
+        return clientSocket;
+    }
+
+    public Player getPlayer() {
+        return player;
     }
 
     @Override

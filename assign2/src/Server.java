@@ -20,11 +20,11 @@ public class Server {
 
     public static Database database;
 
-    public static Queue<Player> casualQueue;
+    public static Queue<ClientHandler> casualQueue;
 
-    public static Queue<Player> rankedQueue;
+    public static Queue<ClientHandler> rankedQueue;
 
-    public static List<Player> players;
+    public static List<ClientHandler> players;
 
 
     public Server(int port) {
@@ -63,15 +63,16 @@ public class Server {
         Thread matchThread = new Thread(() -> {
             while (true) {
                 if (casualQueue.size() >= 2) {
-                    Player player1 = casualQueue.poll();
-                    Player player2 = casualQueue.poll();
-                    System.out.println("Match found: " + player1.getUsername() + " vs " + player2.getUsername());
-                    executorServiceMatch.execute(new Game(2, List.of(player1.getSocketChannel(), player2.getSocketChannel())));
+                    ClientHandler client1 = casualQueue.poll();
+                    ClientHandler client2 = casualQueue.poll();
+                    System.out.println("Match found: " + client1.getPlayer().getUsername() + " vs " + client2.getPlayer().getUsername());
+                    executorServiceMatch.execute(new Game(2, List.of(client1, client2)));
                 }
                 if (rankedQueue.size() >= 2) {
-                    Player player1 = rankedQueue.poll();
-                    Player player2 = rankedQueue.poll();
-                    System.out.println("Match found: " + player1.getUsername() + " vs " + player2.getUsername());
+                    ClientHandler client1 = rankedQueue.poll();
+                    ClientHandler client2 = rankedQueue.poll();
+                    System.out.println("Match found: " + client1.getPlayer().getUsername() + " vs " + client2.getPlayer().getUsername());
+                    executorServiceMatch.execute(new Game(2, List.of(client1, client2)));
                 }
             }
         });

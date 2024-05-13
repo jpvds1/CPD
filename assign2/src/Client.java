@@ -169,14 +169,27 @@ public class Client {
         return false;
     }
 
-    private void waitingForGame() throws IOException {
+    private void gameLoop() throws IOException, InterruptedException {
+        String receivedMessage;
+        while (true) {
+            send("CLIENT_PING");
+            receivedMessage = receive();
+            if (receivedMessage != null && !receivedMessage.equals("SERVER_PONG")) {
+                break;
+            }
+            Thread.sleep(1000);
+        }
+    }
+
+    private void waitingForGame() throws IOException, InterruptedException {
         String receivedMessage = receive();
         if (receivedMessage != null && receivedMessage.equals("GAME_FOUND")) {
             System.out.println("Game found");
         }
+        gameLoop();
     }
 
-    private void casualGame() throws IOException {
+    private void casualGame() throws IOException, InterruptedException {
         System.out.println("Casual game queue");
         send("CASUAL_REQUEST");
         String receivedMessage = receive();
@@ -186,7 +199,7 @@ public class Client {
         waitingForGame();
     }
 
-    private void rankedGame() throws IOException {
+    private void rankedGame() throws IOException, InterruptedException {
         send("RANKED_REQUEST");
         String receivedMessage = receive();
         if (receivedMessage != null && receivedMessage.equals("RANKED_ACCEPTED")) {
@@ -203,7 +216,7 @@ public class Client {
         }
     }
 
-    private boolean joinGame() throws IOException {
+    private boolean joinGame() throws IOException, InterruptedException {
         int choice = gui.mainMenu();
         switch (choice) {
             case 1:
