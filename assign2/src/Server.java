@@ -61,6 +61,24 @@ public class Server {
             this.buffer = ByteBuffer.allocate(1024);
         }
 
+        private Boolean handleMessage(String message) throws IOException {
+            String response;
+            switch (message) {
+                case "LOGIN":
+                    return true;
+                case "REGISTER":
+                    return true;
+                case "AUTH":
+                    response = "AUTH_ACKNOWLEDGE";
+                    clientSocket.write(ByteBuffer.wrap(response.getBytes()));
+                    return true;
+                default:
+                    response = "Server response: " + message;
+                    clientSocket.write(ByteBuffer.wrap(response.getBytes()));
+                    return false;
+            }
+        }
+
         @Override
         public void run() {
             try {
@@ -78,8 +96,7 @@ public class Server {
                     String message = new String(bytes);
                     System.out.println("Received message: " + message);
 
-                    String response = "Server response: " + message;
-                    clientSocket.write(ByteBuffer.wrap(response.getBytes()));
+                    if (!handleMessage(message)) break;
                 }
             } catch (IOException e) {
                 System.out.println("Client error: " + e.getMessage());
