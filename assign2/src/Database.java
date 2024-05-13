@@ -49,6 +49,10 @@ public class Database {
         return false;
     }
 
+    public void register(String username, String password) {
+        data.add(new userData(username, password, 100, "token" + data.size()));
+    }
+
     public static void main(String[] args) {
         Database db = new Database("data.txt");
         db.printData();

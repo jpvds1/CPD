@@ -127,13 +127,45 @@ public class Server {
             return true;
         }
 
+        private boolean handleRegister() throws IOException {
+            String response;
+            String username;
+            String password;
+
+            response = "USERNAME_REQUEST";
+            clientSocket.write(ByteBuffer.wrap(response.getBytes()));
+
+            while(true) {
+                username = receiveMessage();
+                if (username == null) return false;
+
+                if(database.usernameExists(username)) {
+                    response = "USERNAME_INVALID";
+                    clientSocket.write(ByteBuffer.wrap(response.getBytes()));
+                } else {
+                    response = "PASSWORD_REQUEST";
+                    clientSocket.write(ByteBuffer.wrap(response.getBytes()));
+                    break;
+                }
+            }
+
+            password = receiveMessage();
+            if (password == null) return false;
+
+            database.register(username, password);
+            response = "REGISTER_SUCCESS";
+            clientSocket.write(ByteBuffer.wrap(response.getBytes()));
+
+            return true;
+        }
+
         private Boolean handleMessage(String message) throws IOException, SQLException {
             String response;
             switch (message) {
                 case "LOGIN":
                     return handleLogin();
                 case "REGISTER":
-                    return true;
+                    return handleRegister();
                 case "AUTH":
                     response = "AUTH_ACKNOWLEDGE";
                     clientSocket.write(ByteBuffer.wrap(response.getBytes()));

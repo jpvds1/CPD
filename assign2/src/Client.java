@@ -101,8 +101,54 @@ public class Client {
         }
     }
 
-    private Boolean register() {
-        return true;
+    private Boolean register() throws IOException {
+        send("REGISTER");
+        String receivedMessage = receive();
+        if (receivedMessage == null || !receivedMessage.equals("USERNAME_REQUEST")) {
+            System.out.println("Registration failed");
+            return false;
+        }
+        Scanner scanner = new Scanner(System.in);
+        String username;
+        String password;
+        while (true) {
+            System.out.println("Enter your username:");
+            username = scanner.nextLine();
+            if (username.length() < 3) {
+                System.out.println("Username must be at least 3 characters long.");
+                continue;
+            }
+            send(username);
+            receivedMessage = receive();
+
+            if (receivedMessage.equals("USERNAME_INVALID")) {
+                System.out.println("Username already in use. Please try again.");
+            } else if (receivedMessage.equals("PASSWORD_REQUEST")) {
+                System.out.println("Username accepted.");
+                break;
+            } else {
+                System.out.println("Unexpected Error.");
+                return false;
+            }
+        }
+        while (true) {
+            System.out.println("Enter your password:");
+            password = scanner.nextLine();
+            if (password.length() < 8) {
+                System.out.println("Password must be at least 8 characters long.");
+                continue;
+            }
+            send(password);
+            receivedMessage = receive();
+
+            if (receivedMessage.equals("REGISTER_SUCCESS")) {
+                System.out.println("Registration successful.");
+                return true;
+            } else {
+                System.out.println("Unexpected Error.");
+                return false;
+            }
+        }
     }
 
     private Boolean authenticate() throws IOException {
