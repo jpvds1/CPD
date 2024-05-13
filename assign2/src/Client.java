@@ -8,9 +8,12 @@ public class Client {
     private String serverAddress;
     private int serverPort;
     private SocketChannel socketChannel;
+
+    private GUI gui;
     public Client(String serverAddress, int serverPort) {
         this.serverAddress = serverAddress;
         this.serverPort = serverPort;
+        this.gui = new GUI();
     }
 
     private void connect() throws IOException {
@@ -109,15 +112,7 @@ public class Client {
             System.out.println("Authentication failed");
             return false;
         }
-        System.out.println("1 - Login" +
-                "\n2 - Register" +
-                "\n3 - Exit");
-        Scanner scanner = new Scanner(System.in);
-        int choice = scanner.nextInt();
-        while (choice < 1 || choice > 3) {
-            System.out.println("Invalid choice. Please try again.");
-            choice = scanner.nextInt();
-        }
+        int choice = gui.startMenu();
         switch (choice) {
             case 1:
                 return login();

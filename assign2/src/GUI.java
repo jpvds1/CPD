@@ -1,13 +1,21 @@
+import java.util.Scanner;
+
 public class GUI {
     public GUI() {}
 
-    public void startMenu() {
+    public int startMenu() {
         System.out.println(
-                "Welcome to the game!\n" +
-                "1. Login\n" +
-                "2. Register\n" +
-                "3. Exit\n"
+                "1 - Login" +
+                "\n2 - Register" +
+                "\n3 - Exit"
         );
+        Scanner scanner = new Scanner(System.in);
+        int choice = scanner.nextInt();
+        while (choice < 1 || choice > 3) {
+            System.out.println("Invalid choice. Please try again.");
+            choice = scanner.nextInt();
+        }
+        return choice;
     }
 
     public void mainMenu() {
