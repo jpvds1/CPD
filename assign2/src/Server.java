@@ -107,6 +107,14 @@ public class Server {
             }
         }
 
+        private void sendMessage(String message) {
+            try {
+                clientSocket.write(ByteBuffer.wrap(message.getBytes()));
+            } catch (IOException e) {
+                System.out.println("Client error: " + e.getMessage());
+            }
+        }
+
         private String receiveMessage() {
             buffer.clear();
             int bytesRead;
@@ -143,11 +151,11 @@ public class Server {
 
                 if(database.usernameExists(username)) {
                     response = "PASSWORD_REQUEST";
-                    clientSocket.write(ByteBuffer.wrap(response.getBytes()));
+                    sendMessage(response);
                     break;
                 } else {
                     response = "USERNAME_INVALID";
-                    clientSocket.write(ByteBuffer.wrap(response.getBytes()));
+                    sendMessage(response);
                 }
             }
 
@@ -157,11 +165,11 @@ public class Server {
 
                 if(database.authenticate(username, password)) {
                     response = "LOGIN_SUCCESS";
-                    clientSocket.write(ByteBuffer.wrap(response.getBytes()));
+                    sendMessage(response);
                     break;
                 } else {
                     response = "PASSWORD_INVALID";
-                    clientSocket.write(ByteBuffer.wrap(response.getBytes()));
+                    sendMessage(response);
                 }
             }
 
@@ -178,7 +186,7 @@ public class Server {
             String password;
 
             response = "USERNAME_REQUEST";
-            clientSocket.write(ByteBuffer.wrap(response.getBytes()));
+            sendMessage(response);
 
             while(true) {
                 username = receiveMessage();
@@ -186,10 +194,10 @@ public class Server {
 
                 if(database.usernameExists(username)) {
                     response = "USERNAME_INVALID";
-                    clientSocket.write(ByteBuffer.wrap(response.getBytes()));
+                    sendMessage(response);
                 } else {
                     response = "PASSWORD_REQUEST";
-                    clientSocket.write(ByteBuffer.wrap(response.getBytes()));
+                    sendMessage(response);
                     break;
                 }
             }
@@ -200,7 +208,7 @@ public class Server {
             String token = "token" + players.size();
             database.register(username, password, token);
             response = "REGISTER_SUCCESS";
-            clientSocket.write(ByteBuffer.wrap(response.getBytes()));
+            sendMessage(response);
 
             players.add(new Player(username, 100, token, clientSocket));
 
@@ -216,32 +224,32 @@ public class Server {
                     return handleRegister();
                 case "AUTH":
                     response = "AUTH_ACKNOWLEDGE";
-                    clientSocket.write(ByteBuffer.wrap(response.getBytes()));
+                    sendMessage(response);
                     return true;
                 case "CASUAL_REQUEST":
                     casualQueue.add(players.stream().filter(player -> player.getSocketChannel().equals(clientSocket)).findFirst().get());
                     response = "CASUAL_ACKNOWLEDGE";
-                    clientSocket.write(ByteBuffer.wrap(response.getBytes()));
+                    sendMessage(response);
                     return true;
                 case "RANKED_REQUEST":
                     rankedQueue.add(players.stream().filter(player -> player.getSocketChannel().equals(clientSocket)).findFirst().get());
                     response = "RANKED_ACKNOWLEDGE";
-                    clientSocket.write(ByteBuffer.wrap(response.getBytes()));
+                    sendMessage(response);
                     return true;
                 case "LEADERBOARD_REQUEST":
                     response = "LEADERBOARD_ACKNOWLEDGE";
-                    clientSocket.write(ByteBuffer.wrap(response.getBytes()));
+                    sendMessage(response);
                     return true;
                 case "DISCONNECT":
                     disconnectClient();
                     return false;
                 case "CLIENT_PING":
                     response = "SERVER_PONG";
-                    clientSocket.write(ByteBuffer.wrap(response.getBytes()));
+                    sendMessage(response);
                     return true;
                 default:
                     response = "Server response: " + message;
-                    clientSocket.write(ByteBuffer.wrap(response.getBytes()));
+                    sendMessage(response);
                     return false;
             }
         }

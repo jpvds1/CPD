@@ -169,6 +169,13 @@ public class Client {
         return false;
     }
 
+    private void waitingForGame() throws IOException {
+        String receivedMessage = receive();
+        if (receivedMessage != null && receivedMessage.equals("GAME_FOUND")) {
+            System.out.println("Game found");
+        }
+    }
+
     private void casualGame() throws IOException {
         System.out.println("Casual game queue");
         send("CASUAL_REQUEST");
@@ -176,6 +183,7 @@ public class Client {
         if (receivedMessage  != null && receivedMessage.equals("CASUAL_ACCEPTED")) {
             System.out.println("Casual game queue");
         }
+        waitingForGame();
     }
 
     private void rankedGame() throws IOException {
@@ -184,6 +192,7 @@ public class Client {
         if (receivedMessage != null && receivedMessage.equals("RANKED_ACCEPTED")) {
             System.out.println("Ranked game queue");
         }
+        waitingForGame();
     }
 
     private void leaderboard() throws IOException {
