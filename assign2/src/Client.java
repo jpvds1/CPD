@@ -46,7 +46,7 @@ public class Client {
     }
 
     private void disconnect() throws IOException {
-        send("exit");
+        send("DISCONNECT");
         if (socketChannel != null && socketChannel.isOpen()) {
             socketChannel.close();
         }

@@ -1,10 +1,12 @@
-import javax.xml.crypto.Data;
 import java.io.IOException;
 import java.net.InetSocketAddress;
 import java.nio.ByteBuffer;
 import java.nio.channels.ServerSocketChannel;
 import java.nio.channels.SocketChannel;
 import java.sql.SQLException;
+import java.util.LinkedList;
+import java.util.List;
+import java.util.Queue;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
@@ -16,10 +18,20 @@ public class Server {
 
     private static Database database;
 
+    private Queue<Player> casualQueue;
+
+    private Queue<Player> rankedQueue;
+
+    private static List<Player> players;
+
+
     public Server(int port) {
         this.port = port;
         this.executorService = Executors.newCachedThreadPool();
-        this.database = new Database("../database/data.txt");
+        database = new Database("../database/data.txt");
+        this.casualQueue = new LinkedList<>();
+        this.rankedQueue = new LinkedList<>();
+        this.players = new LinkedList<>();
     }
 
     private void start() {
@@ -58,12 +70,21 @@ public class Server {
     }
 
     private static class ClientHandler implements Runnable {
-        private SocketChannel clientSocket;
-        private ByteBuffer buffer;
+        private final SocketChannel clientSocket;
+        private final ByteBuffer buffer;
 
         public ClientHandler(SocketChannel clientSocket) {
             this.clientSocket = clientSocket;
             this.buffer = ByteBuffer.allocate(1024);
+        }
+
+        private void disconnectClient() {
+            try {
+                players.removeIf(player -> player.getSocketChannel().equals(clientSocket));
+                clientSocket.close();
+            } catch (IOException e) {
+                System.out.println("Client error: " + e.getMessage());
+            }
         }
 
         private String receiveMessage() {
@@ -124,6 +145,10 @@ public class Server {
                 }
             }
 
+            String token = database.getToken(username);
+
+            players.add(new Player(username, 100, token, clientSocket));
+
             return true;
         }
 
@@ -152,9 +177,12 @@ public class Server {
             password = receiveMessage();
             if (password == null) return false;
 
-            database.register(username, password);
+            String token = "token" + players.size();
+            database.register(username, password, token);
             response = "REGISTER_SUCCESS";
             clientSocket.write(ByteBuffer.wrap(response.getBytes()));
+
+            players.add(new Player(username, 100, token, clientSocket));
 
             return true;
         }
@@ -171,7 +199,6 @@ public class Server {
                     clientSocket.write(ByteBuffer.wrap(response.getBytes()));
                     return true;
                 case "CASUAL_REQUEST":
-                    System.out.println("Casual game started");
                     response = "CASUAL_ACKNOWLEDGE";
                     clientSocket.write(ByteBuffer.wrap(response.getBytes()));
                     return true;
@@ -183,7 +210,8 @@ public class Server {
                     response = "LEADERBOARD_ACKNOWLEDGE";
                     clientSocket.write(ByteBuffer.wrap(response.getBytes()));
                     return true;
-                case "exit":
+                case "DISCONNECT":
+                    disconnectClient();
                     return false;
                 case "CLIENT_PING":
                     response = "SERVER_PONG";

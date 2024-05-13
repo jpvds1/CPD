@@ -49,13 +49,17 @@ public class Database {
         return false;
     }
 
-    public void register(String username, String password) {
-        data.add(new userData(username, password, 100, "token" + data.size()));
+    public void register(String username, String password, String token) {
+        data.add(new userData(username, password, 100, token));
     }
 
-    public static void main(String[] args) {
-        Database db = new Database("data.txt");
-        db.printData();
+    public String getToken(String username) {
+        for (userData row : data) {
+            if (row.getUsername().equals(username)) {
+                return row.getToken();
+            }
+        }
+        return null;
     }
 
     public class userData {
