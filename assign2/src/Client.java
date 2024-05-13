@@ -12,13 +12,13 @@ public class Client {
         this.serverPort = serverPort;
     }
 
-    void connect() throws IOException {
+    private void connect() throws IOException {
         socketChannel = SocketChannel.open();
         socketChannel.connect(new InetSocketAddress(serverAddress, serverPort));
         System.out.println("Connected to server");
     }
 
-    public void send(String message) throws IOException {
+    private void send(String message) throws IOException {
         byte[] messageBytes = message.getBytes();
         ByteBuffer buffer = ByteBuffer.wrap(messageBytes);
         socketChannel.write(buffer);
@@ -26,7 +26,7 @@ public class Client {
         System.out.println("Sent message to server: " + message);
     }
 
-    public String receive() throws IOException {
+    private String receive() throws IOException {
         ByteBuffer buffer = ByteBuffer.allocate(1024);
         int bytesRead = socketChannel.read(buffer);
         if (bytesRead == -1) {
@@ -40,11 +40,30 @@ public class Client {
         return message;
     }
 
-    public void disconnect() throws IOException {
+    private void disconnect() throws IOException {
         if (socketChannel != null && socketChannel.isOpen()) {
             socketChannel.close();
         }
         System.out.println("Disconnected from server");
+    }
+
+    private Boolean authenticate() {
+
+        return true;
+    }
+
+    private void connectionLoop() throws IOException, InterruptedException{
+        String receivedMessage;
+        while (true) {
+            send("Hello from client");
+
+            receivedMessage = receive();
+            if (receivedMessage != null && receivedMessage.equals("exit")) {
+                break;
+            }
+
+            Thread.sleep(1000);
+        }
     }
 
     public static void main(String[] args) {
@@ -63,19 +82,12 @@ public class Client {
             Client client = new Client(serverAddress, serverPort);
             client.connect();
 
-            String receivedMessage;
-            while (true) {
-                client.send("Hello from client");
-
-                receivedMessage = client.receive();
-                if (receivedMessage != null && receivedMessage.equals("exit")) {
-                    break;
-                }
-
-                Thread.sleep(1000);
+            if (client.authenticate()) {
+                client.connectionLoop();
+            } else {
+                client.disconnect();
             }
 
-            client.receive();
             client.disconnect();
         } catch (IOException e) {
             System.out.println("Error: " + e.getMessage());

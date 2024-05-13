@@ -17,7 +17,7 @@ public class Server {
         this.executorService = Executors.newCachedThreadPool();
     }
 
-    public void start() {
+    private void start() {
         try {
             serverSocket = ServerSocketChannel.open();
             serverSocket.bind(new InetSocketAddress(port));
@@ -27,7 +27,7 @@ public class Server {
         }
     }
 
-    public void run() {
+    private void run() {
         Thread connectThread = new Thread(() -> {
             while (true) {
                 try {
@@ -43,7 +43,7 @@ public class Server {
         connectThread.start();
     }
 
-    public void stop() {
+    private void stop() {
         try {
             executorService.shutdown();
             serverSocket.close();
