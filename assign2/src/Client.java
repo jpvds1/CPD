@@ -2,6 +2,7 @@ import java.io.IOException;
 import java.net.InetSocketAddress;
 import java.nio.ByteBuffer;
 import java.nio.channels.SocketChannel;
+import java.util.Scanner;
 
 public class Client {
     private String serverAddress;
@@ -47,9 +48,40 @@ public class Client {
         System.out.println("Disconnected from server");
     }
 
-    private Boolean authenticate() {
-
+    private Boolean login() {
         return true;
+    }
+
+    private Boolean register() {
+        return true;
+    }
+
+    private Boolean authenticate() throws IOException {
+        send("AUTH");
+        String receivedMessage = receive();
+        if (receivedMessage == null || !receivedMessage.equals("AUTH_ACKNOWLEDGE")) {
+            System.out.println("Authentication failed");
+            return false;
+        }
+        System.out.println("1 - Login" +
+                "\n2 - Register" +
+                "\n3 - Exit");
+        Scanner scanner = new Scanner(System.in);
+        int choice = scanner.nextInt();
+        while (choice < 1 || choice > 3) {
+            System.out.println("Invalid choice. Please try again.");
+            choice = scanner.nextInt();
+        }
+        switch (choice) {
+            case 1:
+                return login();
+            case 2:
+                return register();
+            case 3:
+                disconnect();
+                break;
+        }
+        return false;
     }
 
     private void connectionLoop() throws IOException, InterruptedException{
