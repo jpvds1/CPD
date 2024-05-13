@@ -7,8 +7,7 @@ import java.sql.SQLException;
 import java.util.LinkedList;
 import java.util.List;
 import java.util.Queue;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
+import java.util.concurrent.*;
 
 public class Server {
 
@@ -18,9 +17,9 @@ public class Server {
 
     private static Database database;
 
-    private Queue<Player> casualQueue;
+    private static Queue<Player> casualQueue;
 
-    private Queue<Player> rankedQueue;
+    private static Queue<Player> rankedQueue;
 
     private static List<Player> players;
 
@@ -29,9 +28,9 @@ public class Server {
         this.port = port;
         this.executorService = Executors.newCachedThreadPool();
         database = new Database("../database/data.txt");
-        this.casualQueue = new LinkedList<>();
-        this.rankedQueue = new LinkedList<>();
-        this.players = new LinkedList<>();
+        this.casualQueue = new ConcurrentLinkedQueue<>();
+        this.rankedQueue = new ConcurrentLinkedQueue<>();
+        this.players = new CopyOnWriteArrayList<>();
     }
 
     private void start() {
@@ -57,7 +56,23 @@ public class Server {
             }
         });
 
+        Thread matchThread = new Thread(() -> {
+            while (true) {
+                if (casualQueue.size() >= 2) {
+                    Player player1 = casualQueue.poll();
+                    Player player2 = casualQueue.poll();
+                    System.out.println("Match found: " + player1.getUsername() + " vs " + player2.getUsername());
+                }
+                if (rankedQueue.size() >= 2) {
+                    Player player1 = rankedQueue.poll();
+                    Player player2 = rankedQueue.poll();
+                    System.out.println("Match found: " + player1.getUsername() + " vs " + player2.getUsername());
+                }
+            }
+        });
+
         connectThread.start();
+        matchThread.start();
     }
 
     private void stop() {
@@ -199,10 +214,12 @@ public class Server {
                     clientSocket.write(ByteBuffer.wrap(response.getBytes()));
                     return true;
                 case "CASUAL_REQUEST":
+                    casualQueue.add(players.stream().filter(player -> player.getSocketChannel().equals(clientSocket)).findFirst().get());
                     response = "CASUAL_ACKNOWLEDGE";
                     clientSocket.write(ByteBuffer.wrap(response.getBytes()));
                     return true;
                 case "RANKED_REQUEST":
+                    rankedQueue.add(players.stream().filter(player -> player.getSocketChannel().equals(clientSocket)).findFirst().get());
                     response = "RANKED_ACKNOWLEDGE";
                     clientSocket.write(ByteBuffer.wrap(response.getBytes()));
                     return true;
