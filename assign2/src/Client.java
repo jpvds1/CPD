@@ -202,7 +202,9 @@ public class Client {
     }
 
     private void joinGame() throws IOException {
+        System.out.println("1");
         int choice = gui.mainMenu();
+        System.out.println("2");
         switch (choice) {
             case 1:
                 casualGame();
@@ -217,17 +219,20 @@ public class Client {
                 disconnect();
                 break;
         }
+        System.out.println("3");
     }
 
     private void connectionLoop() throws IOException, InterruptedException {
         String receivedMessage;
         while (true) {
+            /*
             send("CLIENT_PING");
 
             receivedMessage = receive();
             if (receivedMessage != null && !receivedMessage.equals("SERVER_PONG")) {
                 break;
             }
+            */
             joinGame();
             Thread.sleep(1000);
         }

@@ -1,69 +1,78 @@
+import java.beans.Expression;
+import java.util.NoSuchElementException;
 import java.util.Scanner;
 
 public class GUI {
-    public GUI() {}
+    private Scanner scanner;
+
+    public GUI() {
+        this.scanner = new Scanner(System.in);
+    }
 
     public int startMenu() {
         System.out.println(
-                "1 - Login" +
-                "\n2 - Register" +
-                "\n3 - Exit"
+                "Welcome to tic tac toe!\n" +
+                        "1 - Login\n" +
+                        "2 - Register\n" +
+                        "3 - Exit"
         );
-        Scanner scanner = new Scanner(System.in);
-        int choice = scanner.nextInt();
-        while (choice < 1 || choice > 3) {
-            System.out.println("Invalid choice. Please try again.");
-            choice = scanner.nextInt();
-        }
-        return choice;
+        return getUserChoice(3);
     }
 
     public int mainMenu() {
         System.out.println(
                 "Main Menu\n" +
-                "1. Casual Game\n" +
-                "2. Ranked Game\n" +
-                "3. Leaderboard\n" +
-                "4. Exit"
+                        "1. Casual Game\n" +
+                        "2. Ranked Game\n" +
+                        "3. Leaderboard\n" +
+                        "4. Exit"
         );
-        Scanner scanner = new Scanner(System.in);
-        int choice = scanner.nextInt();
-        while (choice < 1 || choice > 4) {
-            System.out.println("Invalid choice. Please try again.");
-            choice = scanner.nextInt();
+        return getUserChoice(4);
+    }
+
+    private int getUserChoice(int maxChoice) {
+        int choice;
+        while (true) {
+            System.out.print("Enter your choice: ");
+            try {
+                while (!scanner.hasNextInt()) {
+                    if (scanner.hasNext()) {
+                        scanner.next();
+                        System.out.println("Invalid choice. Please try again.");
+                    }
+                }
+
+                choice = scanner.nextInt();
+                if (choice < 1 || choice > maxChoice) {
+                    System.out.println("Invalid choice. Please try again.");
+                    continue;
+                }
+                break;
+            } catch (NoSuchElementException e) {
+                System.out.println("Invalid choice. Please try again.");
+            }
         }
         return choice;
     }
 
+
     public void loginMenu() {
-        System.out.println(
-                "Login\n" +
-                "Enter your username: "
-        );
+        System.out.println("Login\nEnter your username: ");
     }
 
     public void registerMenu() {
-        System.out.println(
-                "Register\n" +
-                "Enter your username: "
-        );
+        System.out.println("Register\nEnter your username: ");
     }
 
     public void game() {
-        System.out.println(
-                "Game stuff"
-        );
+        System.out.println("Game stuff");
     }
 
     public void endGame() {
-        System.out.println(
-                "Game over"
-        );
+        System.out.println("Game over");
     }
 
     public void leaderboard() {
-        System.out.println(
-                "Leaderboard"
-        );
+        System.out.println("Leaderboard");
     }
 }
