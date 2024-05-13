@@ -1,28 +1,81 @@
-import java.sql.Connection;
-import java.sql.DriverManager;
-import java.sql.SQLException;
+import java.io.BufferedReader;
+import java.io.FileReader;
+import java.io.IOException;
+import java.util.ArrayList;
+import java.util.List;
 
 public class Database {
-    String url = "jdbc:mysql://localhost:3306/";
-    Connection conn = null;
+    private List<userData> data;
 
-    public Database() {
-        try {
-            conn = DriverManager.getConnection(url);
-        } catch (SQLException e) {
-            System.out.println("Database connection failed: " + e.getMessage());
+    public Database(String filename) {
+        data = new ArrayList<>();
+        loadFromFile(filename);
+    }
+
+    private void loadFromFile(String filename) {
+        try (BufferedReader br = new BufferedReader(new FileReader(filename))) {
+            String line;
+            while ((line = br.readLine()) != null) {
+                // Assuming the data in the file is comma-separated
+                String[] parts = line.split(",");
+                data.add(new userData(parts[0], parts[1], Integer.parseInt(parts[2]), parts[3]));
+            }
+        } catch (IOException e) {
+            System.err.println("Error reading file: " + e.getMessage());
         }
     }
 
-    private Player login(String username, String password, String token) {
-        return new Player();
+    public void printData() {
+        for (userData row : data) {
+            System.out.println(row);
+        }
     }
 
-    private Player register(String username, String password, String token) {
-        return new Player();
+    public boolean usernameExists(String username) {
+        for (userData row : data) {
+            if (row.getUsername().equals(username)) {
+                return true;
+            }
+        }
+        return false;
     }
 
-    private Player reconnect(String token) {
-        return new Player();
+    public static void main(String[] args) {
+        Database db = new Database("data.txt");
+        db.printData();
+    }
+
+    public class userData {
+        public String username;
+        public String password;
+        public int rank;
+
+        public String token;
+        public userData(String username, String password, int rank, String token) {
+            this.username = username;
+            this.password = password;
+            this.rank = rank;
+            this.token = token;
+        }
+
+        public String getUsername() {
+            return username;
+        }
+
+        public String getPassword() {
+            return password;
+        }
+
+        public int getRank() {
+            return rank;
+        }
+
+        public String getToken() {
+            return token;
+        }
+
+        public String toString() {
+            return username + ", " + password + ", " + rank + ", " + token;
+        }
     }
 }

@@ -48,8 +48,51 @@ public class Client {
         System.out.println("Disconnected from server");
     }
 
-    private Boolean login() {
-        return true;
+    private Boolean login() throws IOException {
+        send("LOGIN");
+        String receivedMessage = receive();
+        if (receivedMessage == null || !receivedMessage.equals("USERNAME_REQUEST")) {
+            System.out.println("Login failed");
+            return false;
+        }
+        Scanner scanner = new Scanner(System.in);
+        String message;
+        while(true) {
+            System.out.println("Enter your username:");
+            message = scanner.nextLine();
+            send(message);
+            receivedMessage = receive();
+            if (receivedMessage == null) {
+                System.out.println("Unexpected Error.");
+                return false;
+            }
+            else if (receivedMessage.equals("USERNAME_INVALID")) {
+                System.out.println("Invalid username. Please try again.");
+            }
+            else if (receivedMessage.equals("USERNAME_IN_USE")) {
+                System.out.println("Username already logged in.");
+            }
+            else if (receivedMessage.equals("PASSWORD_REQUEST")) {
+                break;
+            }
+        }
+        while(true) {
+            System.out.println("Enter your password:");
+            message = scanner.nextLine();
+            send(message);
+            receivedMessage = receive();
+            if (receivedMessage == null) {
+                System.out.println("Unexpected Error.");
+                return false;
+            }
+            else if (receivedMessage.equals("PASSWORD_INVALID")) {
+                System.out.println("Invalid password. Please try again.");
+            }
+            else if (receivedMessage.equals("LOGIN_SUCCESS")) {
+                System.out.println("Login successful.");
+                return true;
+            }
+        }
     }
 
     private Boolean register() {

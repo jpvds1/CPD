@@ -1,8 +1,10 @@
+import javax.xml.crypto.Data;
 import java.io.IOException;
 import java.net.InetSocketAddress;
 import java.nio.ByteBuffer;
 import java.nio.channels.ServerSocketChannel;
 import java.nio.channels.SocketChannel;
+import java.sql.SQLException;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
@@ -12,9 +14,12 @@ public class Server {
     private ServerSocketChannel serverSocket;
     private ExecutorService executorService;
 
+    private static Database database;
+
     public Server(int port) {
         this.port = port;
         this.executorService = Executors.newCachedThreadPool();
+        this.database = new Database("../database/data.txt");
     }
 
     private void start() {
@@ -61,11 +66,54 @@ public class Server {
             this.buffer = ByteBuffer.allocate(1024);
         }
 
-        private Boolean handleMessage(String message) throws IOException {
+        private String receiveMessage() {
+            buffer.clear();
+            int bytesRead;
+            try {
+                bytesRead = clientSocket.read(buffer);
+                if (bytesRead == -1) {
+                    return null;
+                }
+            } catch (IOException e) {
+                System.out.println("Client error: " + e.getMessage());
+                return null;
+            }
+            buffer.flip();
+            byte[] bytes = new byte[buffer.remaining()];
+            buffer.get(bytes);
+            return new String(bytes);
+        }
+
+        private Boolean handleLogin() throws IOException, SQLException {
+            String response;
+            String receivedMessage;
+
+            response = "USERNAME_REQUEST";
+            clientSocket.write(ByteBuffer.wrap(response.getBytes()));
+
+            while(true) {
+                receivedMessage = receiveMessage();
+                if (receivedMessage == null) return false;
+
+                if(database.usernameExists(receivedMessage)) {
+                    response = "PASSWORD_REQUEST";
+                    clientSocket.write(ByteBuffer.wrap(response.getBytes()));
+                    break;
+                } else {
+                    response = "USERNAME_INVALID";
+                    clientSocket.write(ByteBuffer.wrap(response.getBytes()));
+                    return false;
+                }
+            }
+
+            return true;
+        }
+
+        private Boolean handleMessage(String message) throws IOException, SQLException {
             String response;
             switch (message) {
                 case "LOGIN":
-                    return true;
+                    return handleLogin();
                 case "REGISTER":
                     return true;
                 case "AUTH":
@@ -83,23 +131,15 @@ public class Server {
         public void run() {
             try {
                 while (true) {
-                    buffer.clear();
-                    int bytesRead = clientSocket.read(buffer);
-                    if (bytesRead == -1) {
-                        break;
-                    }
-
-                    buffer.flip();
-                    byte[] bytes = new byte[buffer.remaining()];
-                    buffer.get(bytes);
-
-                    String message = new String(bytes);
+                    String message = receiveMessage();
                     System.out.println("Received message: " + message);
 
                     if (!handleMessage(message)) break;
                 }
             } catch (IOException e) {
                 System.out.println("Client error: " + e.getMessage());
+            } catch (SQLException e) {
+                System.out.println("Database error: " + e.getMessage());
             } finally {
                 try {
                     clientSocket.close();
