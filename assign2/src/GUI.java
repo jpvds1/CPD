@@ -18,13 +18,21 @@ public class GUI {
         return choice;
     }
 
-    public void mainMenu() {
+    public int mainMenu() {
         System.out.println(
                 "Main Menu\n" +
                 "1. Casual Game\n" +
                 "2. Ranked Game\n" +
-                "3. Leaderboard\n"
+                "3. Leaderboard\n" +
+                "4. Exit"
         );
+        Scanner scanner = new Scanner(System.in);
+        int choice = scanner.nextInt();
+        while (choice < 1 || choice > 4) {
+            System.out.println("Invalid choice. Please try again.");
+            choice = scanner.nextInt();
+        }
+        return choice;
     }
 
     public void loginMenu() {

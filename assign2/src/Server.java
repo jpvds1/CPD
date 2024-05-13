@@ -170,6 +170,18 @@ public class Server {
                     response = "AUTH_ACKNOWLEDGE";
                     clientSocket.write(ByteBuffer.wrap(response.getBytes()));
                     return true;
+                case "CASUAL_REQUEST":
+                    response = "CASUAL_ACKNOWLEDGE";
+                    clientSocket.write(ByteBuffer.wrap(response.getBytes()));
+                    return true;
+                case "RANKED_REQUEST":
+                    response = "RANKED_ACKNOWLEDGE";
+                    clientSocket.write(ByteBuffer.wrap(response.getBytes()));
+                    return true;
+                case "LEADERBOARD_REQUEST":
+                    response = "LEADERBOARD_ACKNOWLEDGE";
+                    clientSocket.write(ByteBuffer.wrap(response.getBytes()));
+                    return true;
                 case "exit":
                     return false;
                 case "CLIENT_PING":

@@ -69,6 +69,7 @@ public class Client {
             receivedMessage = receive();
             if (receivedMessage == null) {
                 System.out.println("Unexpected Error.");
+                scanner.close();
                 return false;
             }
             else if (receivedMessage.equals("USERNAME_INVALID")) {
@@ -89,6 +90,7 @@ public class Client {
             receivedMessage = receive();
             if (receivedMessage == null) {
                 System.out.println("Unexpected Error.");
+                scanner.close();
                 return false;
             }
             else if (receivedMessage.equals("PASSWORD_INVALID")) {
@@ -96,6 +98,7 @@ public class Client {
             }
             else if (receivedMessage.equals("LOGIN_SUCCESS")) {
                 System.out.println("Login successful.");
+                scanner.close();
                 return true;
             }
         }
@@ -128,6 +131,7 @@ public class Client {
                 break;
             } else {
                 System.out.println("Unexpected Error.");
+                scanner.close();
                 return false;
             }
         }
@@ -143,9 +147,11 @@ public class Client {
 
             if (receivedMessage.equals("REGISTER_SUCCESS")) {
                 System.out.println("Registration successful.");
+                scanner.close();
                 return true;
             } else {
                 System.out.println("Unexpected Error.");
+                scanner.close();
                 return false;
             }
         }
@@ -171,7 +177,49 @@ public class Client {
         return false;
     }
 
-    private void connectionLoop() throws IOException, InterruptedException{
+    private void casualGame() throws IOException {
+        send("CASUAL_REQUEST");
+        String receivedMessage = receive();
+        if (receivedMessage  != null && receivedMessage.equals("CASUAL_ACCEPTED")) {
+            System.out.println("Casual game queue");
+        }
+    }
+
+    private void rankedGame() throws IOException {
+        send("RANKED_REQUEST");
+        String receivedMessage = receive();
+        if (receivedMessage != null && receivedMessage.equals("RANKED_ACCEPTED")) {
+            System.out.println("Ranked game queue");
+        }
+    }
+
+    private void leaderboard() throws IOException {
+        send("LEADERBOARD_REQUEST");
+        String receivedMessage = receive();
+        if (receivedMessage != null && receivedMessage.equals("LEADERBOARD_ACKNOWLEDGE")) {
+            System.out.println("Leaderboard");
+        }
+    }
+
+    private void joinGame() throws IOException {
+        int choice = gui.mainMenu();
+        switch (choice) {
+            case 1:
+                casualGame();
+                break;
+            case 2:
+                rankedGame();
+                break;
+            case 3:
+                leaderboard();
+                break;
+            case 4:
+                disconnect();
+                break;
+        }
+    }
+
+    private void connectionLoop() throws IOException, InterruptedException {
         String receivedMessage;
         while (true) {
             send("CLIENT_PING");
@@ -180,7 +228,7 @@ public class Client {
             if (receivedMessage != null && !receivedMessage.equals("SERVER_PONG")) {
                 break;
             }
-
+            joinGame();
             Thread.sleep(1000);
         }
     }
