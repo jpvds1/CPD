@@ -36,24 +36,30 @@ public class GUI {
             System.out.print("Enter your choice: ");
             try {
                 while (!scanner.hasNextInt()) {
-                    if (scanner.hasNext()) {
-                        scanner.next();
-                        System.out.println("Invalid choice. Please try again.");
-                    }
+                    System.out.println("Invalid choice. Please enter an integer.");
+                    scanner.next();
                 }
-
                 choice = scanner.nextInt();
                 if (choice < 1 || choice > maxChoice) {
                     System.out.println("Invalid choice. Please try again.");
                     continue;
                 }
-                break;
+                return choice;
             } catch (NoSuchElementException e) {
                 System.out.println("Invalid choice. Please try again.");
+                scanner.next();
             }
         }
-        return choice;
     }
+
+    public String getUserInput() {
+        String input = "";
+        while (input.isEmpty()) {
+            input = scanner.nextLine();
+        }
+        return input;
+    }
+
 
 
     public void loginMenu() {

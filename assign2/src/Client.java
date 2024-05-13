@@ -60,16 +60,14 @@ public class Client {
             System.out.println("Login failed");
             return false;
         }
-        Scanner scanner = new Scanner(System.in);
         String message;
         while(true) {
             System.out.println("Enter your username:");
-            message = scanner.nextLine();
+            message = gui.getUserInput();
             send(message);
             receivedMessage = receive();
             if (receivedMessage == null) {
                 System.out.println("Unexpected Error.");
-                scanner.close();
                 return false;
             }
             else if (receivedMessage.equals("USERNAME_INVALID")) {
@@ -85,12 +83,11 @@ public class Client {
         }
         while(true) {
             System.out.println("Enter your password:");
-            message = scanner.nextLine();
+            message = gui.getUserInput();
             send(message);
             receivedMessage = receive();
             if (receivedMessage == null) {
                 System.out.println("Unexpected Error.");
-                scanner.close();
                 return false;
             }
             else if (receivedMessage.equals("PASSWORD_INVALID")) {
@@ -98,7 +95,6 @@ public class Client {
             }
             else if (receivedMessage.equals("LOGIN_SUCCESS")) {
                 System.out.println("Login successful.");
-                scanner.close();
                 return true;
             }
         }
@@ -111,12 +107,11 @@ public class Client {
             System.out.println("Registration failed");
             return false;
         }
-        Scanner scanner = new Scanner(System.in);
         String username;
         String password;
         while (true) {
             System.out.println("Enter your username:");
-            username = scanner.nextLine();
+            username = gui.getUserInput();
             if (username.length() < 3) {
                 System.out.println("Username must be at least 3 characters long.");
                 continue;
@@ -131,13 +126,12 @@ public class Client {
                 break;
             } else {
                 System.out.println("Unexpected Error.");
-                scanner.close();
                 return false;
             }
         }
         while (true) {
             System.out.println("Enter your password:");
-            password = scanner.nextLine();
+            password = gui.getUserInput();
             if (password.length() < 8) {
                 System.out.println("Password must be at least 8 characters long.");
                 continue;
@@ -147,11 +141,9 @@ public class Client {
 
             if (receivedMessage.equals("REGISTER_SUCCESS")) {
                 System.out.println("Registration successful.");
-                scanner.close();
                 return true;
             } else {
                 System.out.println("Unexpected Error.");
-                scanner.close();
                 return false;
             }
         }
@@ -178,6 +170,7 @@ public class Client {
     }
 
     private void casualGame() throws IOException {
+        System.out.println("Casual game queue");
         send("CASUAL_REQUEST");
         String receivedMessage = receive();
         if (receivedMessage  != null && receivedMessage.equals("CASUAL_ACCEPTED")) {
@@ -201,10 +194,8 @@ public class Client {
         }
     }
 
-    private void joinGame() throws IOException {
-        System.out.println("1");
+    private boolean joinGame() throws IOException {
         int choice = gui.mainMenu();
-        System.out.println("2");
         switch (choice) {
             case 1:
                 casualGame();
@@ -216,10 +207,9 @@ public class Client {
                 leaderboard();
                 break;
             case 4:
-                disconnect();
-                break;
+                return false;
         }
-        System.out.println("3");
+        return true;
     }
 
     private void connectionLoop() throws IOException, InterruptedException {
@@ -233,7 +223,10 @@ public class Client {
                 break;
             }
             */
-            joinGame();
+            if (!joinGame()) {
+                disconnect();
+                break;
+            }
             Thread.sleep(1000);
         }
     }

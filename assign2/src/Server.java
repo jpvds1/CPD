@@ -171,6 +171,7 @@ public class Server {
                     clientSocket.write(ByteBuffer.wrap(response.getBytes()));
                     return true;
                 case "CASUAL_REQUEST":
+                    System.out.println("Casual game started");
                     response = "CASUAL_ACKNOWLEDGE";
                     clientSocket.write(ByteBuffer.wrap(response.getBytes()));
                     return true;
