@@ -31,6 +31,7 @@ public class Client {
         ByteBuffer buffer = ByteBuffer.allocate(1024);
         int bytesRead = socketChannel.read(buffer);
         if (bytesRead == -1) {
+            System.out.println("Connection closed by server");
             return null;
         }
         buffer.flip();
@@ -42,6 +43,7 @@ public class Client {
     }
 
     private void disconnect() throws IOException {
+        send("exit");
         if (socketChannel != null && socketChannel.isOpen()) {
             socketChannel.close();
         }
@@ -73,6 +75,7 @@ public class Client {
                 System.out.println("Username already logged in.");
             }
             else if (receivedMessage.equals("PASSWORD_REQUEST")) {
+                System.out.println("Username accepted.");
                 break;
             }
         }

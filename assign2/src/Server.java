@@ -81,7 +81,11 @@ public class Server {
             buffer.flip();
             byte[] bytes = new byte[buffer.remaining()];
             buffer.get(bytes);
-            return new String(bytes);
+            String message = new String(bytes);
+            if (message.equals("exit")) {
+                return null;
+            }
+            return message;
         }
 
         private Boolean handleLogin() throws IOException, SQLException {
@@ -102,7 +106,7 @@ public class Server {
                 } else {
                     response = "USERNAME_INVALID";
                     clientSocket.write(ByteBuffer.wrap(response.getBytes()));
-                    return false;
+                    continue;
                 }
             }
 
