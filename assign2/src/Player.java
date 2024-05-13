@@ -13,7 +13,7 @@ public class Player {
         this.socketChannel = socketChannel;
     }
 
-    public Object getSocketChannel() {
+    public SocketChannel getSocketChannel() {
         return socketChannel;
     }
 

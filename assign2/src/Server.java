@@ -1,5 +1,6 @@
 import java.io.IOException;
 import java.net.InetSocketAddress;
+import java.net.Socket;
 import java.nio.ByteBuffer;
 import java.nio.channels.ServerSocketChannel;
 import java.nio.channels.SocketChannel;
@@ -13,7 +14,9 @@ public class Server {
 
     int port;
     private ServerSocketChannel serverSocket;
-    private ExecutorService executorService;
+    private ExecutorService executorServiceAuth;
+
+    private ExecutorService executorServiceMatch;
 
     private static Database database;
 
@@ -26,7 +29,8 @@ public class Server {
 
     public Server(int port) {
         this.port = port;
-        this.executorService = Executors.newCachedThreadPool();
+        this.executorServiceAuth = Executors.newCachedThreadPool();
+        this.executorServiceMatch = Executors.newCachedThreadPool();
         database = new Database("../database/data.txt");
         this.casualQueue = new ConcurrentLinkedQueue<>();
         this.rankedQueue = new ConcurrentLinkedQueue<>();
@@ -49,7 +53,7 @@ public class Server {
                 try {
                     SocketChannel clientSocket = serverSocket.accept();
                     System.out.println("Client connected: " + clientSocket.getRemoteAddress());
-                    executorService.execute(new ClientHandler(clientSocket));
+                    executorServiceAuth.execute(new ClientHandler(clientSocket));
                 } catch (IOException e) {
                     System.out.println("Server error: " + e.getMessage());
                 }
@@ -62,6 +66,7 @@ public class Server {
                     Player player1 = casualQueue.poll();
                     Player player2 = casualQueue.poll();
                     System.out.println("Match found: " + player1.getUsername() + " vs " + player2.getUsername());
+                    executorServiceMatch.execute(new Game(2, List.of(player1.getSocketChannel(), player2.getSocketChannel())));
                 }
                 if (rankedQueue.size() >= 2) {
                     Player player1 = rankedQueue.poll();
@@ -77,7 +82,7 @@ public class Server {
 
     private void stop() {
         try {
-            executorService.shutdown();
+            executorServiceAuth.shutdown();
             serverSocket.close();
         } catch (IOException e) {
             System.out.println("Server error: " + e.getMessage());
