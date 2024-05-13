@@ -88,11 +88,10 @@ public class Server {
             return message;
         }
 
-        private Boolean handleLogin() throws IOException, SQLException {
+        private Boolean handleLogin() throws IOException {
             String response;
             String username;
             String password;
-            String receivedMessage;
 
             response = "USERNAME_REQUEST";
             clientSocket.write(ByteBuffer.wrap(response.getBytes()));
@@ -108,7 +107,6 @@ public class Server {
                 } else {
                     response = "USERNAME_INVALID";
                     clientSocket.write(ByteBuffer.wrap(response.getBytes()));
-                    continue;
                 }
             }
 
@@ -123,7 +121,6 @@ public class Server {
                 } else {
                     response = "PASSWORD_INVALID";
                     clientSocket.write(ByteBuffer.wrap(response.getBytes()));
-                    continue;
                 }
             }
 
@@ -139,6 +136,12 @@ public class Server {
                     return true;
                 case "AUTH":
                     response = "AUTH_ACKNOWLEDGE";
+                    clientSocket.write(ByteBuffer.wrap(response.getBytes()));
+                    return true;
+                case "exit":
+                    return false;
+                case "CLIENT_PING":
+                    response = "SERVER_PONG";
                     clientSocket.write(ByteBuffer.wrap(response.getBytes()));
                     return true;
                 default:

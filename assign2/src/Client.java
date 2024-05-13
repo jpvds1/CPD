@@ -133,10 +133,10 @@ public class Client {
     private void connectionLoop() throws IOException, InterruptedException{
         String receivedMessage;
         while (true) {
-            send("Hello from client");
+            send("CLIENT_PING");
 
             receivedMessage = receive();
-            if (receivedMessage != null && receivedMessage.equals("exit")) {
+            if (receivedMessage != null && !receivedMessage.equals("SERVER_PONG")) {
                 break;
             }
 
