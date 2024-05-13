@@ -90,21 +90,38 @@ public class Server {
 
         private Boolean handleLogin() throws IOException, SQLException {
             String response;
+            String username;
+            String password;
             String receivedMessage;
 
             response = "USERNAME_REQUEST";
             clientSocket.write(ByteBuffer.wrap(response.getBytes()));
 
             while(true) {
-                receivedMessage = receiveMessage();
-                if (receivedMessage == null) return false;
+                username = receiveMessage();
+                if (username == null) return false;
 
-                if(database.usernameExists(receivedMessage)) {
+                if(database.usernameExists(username)) {
                     response = "PASSWORD_REQUEST";
                     clientSocket.write(ByteBuffer.wrap(response.getBytes()));
                     break;
                 } else {
                     response = "USERNAME_INVALID";
+                    clientSocket.write(ByteBuffer.wrap(response.getBytes()));
+                    continue;
+                }
+            }
+
+            while(true) {
+                password = receiveMessage();
+                if (password == null) return false;
+
+                if(database.authenticate(username, password)) {
+                    response = "LOGIN_SUCCESS";
+                    clientSocket.write(ByteBuffer.wrap(response.getBytes()));
+                    break;
+                } else {
+                    response = "PASSWORD_INVALID";
                     clientSocket.write(ByteBuffer.wrap(response.getBytes()));
                     continue;
                 }

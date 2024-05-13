@@ -40,6 +40,15 @@ public class Database {
         return false;
     }
 
+    public boolean authenticate(String username, String password) {
+        for (userData row : data) {
+            if (row.getUsername().equals(username) && row.getPassword().equals(password)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     public static void main(String[] args) {
         Database db = new Database("data.txt");
         db.printData();
