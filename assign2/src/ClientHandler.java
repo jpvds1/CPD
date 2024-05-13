@@ -1,0 +1,192 @@
+import java.io.IOException;
+import java.nio.ByteBuffer;
+import java.nio.channels.SocketChannel;
+import java.sql.SQLException;
+
+public class ClientHandler implements Runnable {
+    private final SocketChannel clientSocket;
+    private final ByteBuffer buffer;
+
+    public ClientHandler(SocketChannel clientSocket) {
+        this.clientSocket = clientSocket;
+        this.buffer = ByteBuffer.allocate(1024);
+    }
+
+    private void disconnectClient() {
+        try {
+            Server.players.removeIf(player -> player.getSocketChannel().equals(clientSocket));
+            clientSocket.close();
+        } catch (IOException e) {
+            System.out.println("Client error: " + e.getMessage());
+        }
+    }
+
+    private void sendMessage(String message) {
+        try {
+            clientSocket.write(ByteBuffer.wrap(message.getBytes()));
+        } catch (IOException e) {
+            System.out.println("Client error: " + e.getMessage());
+        }
+    }
+
+    private String receiveMessage() {
+        buffer.clear();
+        int bytesRead;
+        try {
+            bytesRead = clientSocket.read(buffer);
+            if (bytesRead == -1) {
+                return null;
+            }
+        } catch (IOException e) {
+            System.out.println("Client error: " + e.getMessage());
+            return null;
+        }
+        buffer.flip();
+        byte[] bytes = new byte[buffer.remaining()];
+        buffer.get(bytes);
+        String message = new String(bytes);
+        if (message.equals("exit")) {
+            return null;
+        }
+        return message;
+    }
+
+    private Boolean handleLogin() throws IOException {
+        String response;
+        String username;
+        String password;
+
+        response = "USERNAME_REQUEST";
+        clientSocket.write(ByteBuffer.wrap(response.getBytes()));
+
+        while(true) {
+            username = receiveMessage();
+            if (username == null) return false;
+
+            if(Server.database.usernameExists(username)) {
+                response = "PASSWORD_REQUEST";
+                sendMessage(response);
+                break;
+            } else {
+                response = "USERNAME_INVALID";
+                sendMessage(response);
+            }
+        }
+
+        while(true) {
+            password = receiveMessage();
+            if (password == null) return false;
+
+            if(Server.database.authenticate(username, password)) {
+                response = "LOGIN_SUCCESS";
+                sendMessage(response);
+                break;
+            } else {
+                response = "PASSWORD_INVALID";
+                sendMessage(response);
+            }
+        }
+
+        String token = Server.database.getToken(username);
+
+        Server.players.add(new Player(username, 100, token, clientSocket));
+
+        return true;
+    }
+
+    private boolean handleRegister() throws IOException {
+        String response;
+        String username;
+        String password;
+
+        response = "USERNAME_REQUEST";
+        sendMessage(response);
+
+        while(true) {
+            username = receiveMessage();
+            if (username == null) return false;
+
+            if(Server.database.usernameExists(username)) {
+                response = "USERNAME_INVALID";
+                sendMessage(response);
+            } else {
+                response = "PASSWORD_REQUEST";
+                sendMessage(response);
+                break;
+            }
+        }
+
+        password = receiveMessage();
+        if (password == null) return false;
+
+        String token = "token" + Server.players.size();
+        Server.database.register(username, password, token);
+        response = "REGISTER_SUCCESS";
+        sendMessage(response);
+
+        Server.players.add(new Player(username, 100, token, clientSocket));
+
+        return true;
+    }
+
+    private Boolean handleMessage(String message) throws IOException, SQLException {
+        String response;
+        switch (message) {
+            case "LOGIN":
+                return handleLogin();
+            case "REGISTER":
+                return handleRegister();
+            case "AUTH":
+                response = "AUTH_ACKNOWLEDGE";
+                sendMessage(response);
+                return true;
+            case "CASUAL_REQUEST":
+                Server.casualQueue.add(Server.players.stream().filter(player -> player.getSocketChannel().equals(clientSocket)).findFirst().get());
+                response = "CASUAL_ACKNOWLEDGE";
+                sendMessage(response);
+                return true;
+            case "RANKED_REQUEST":
+                Server.rankedQueue.add(Server.players.stream().filter(player -> player.getSocketChannel().equals(clientSocket)).findFirst().get());
+                response = "RANKED_ACKNOWLEDGE";
+                sendMessage(response);
+                return true;
+            case "LEADERBOARD_REQUEST":
+                response = "LEADERBOARD_ACKNOWLEDGE";
+                sendMessage(response);
+                return true;
+            case "DISCONNECT":
+                disconnectClient();
+                return false;
+            case "CLIENT_PING":
+                response = "SERVER_PONG";
+                sendMessage(response);
+                return true;
+            default:
+                response = "Server response: " + message;
+                sendMessage(response);
+                return false;
+        }
+    }
+
+    @Override
+    public void run() {
+        try {
+            while (true) {
+                String message = receiveMessage();
+                System.out.println("Received message: " + message);
+
+                if (!handleMessage(message)) break;
+            }
+        } catch (IOException e) {
+            System.out.println("Client error: " + e.getMessage());
+        } catch (SQLException e) {
+            System.out.println("Database error: " + e.getMessage());
+        } finally {
+            try {
+                clientSocket.close();
+            } catch (IOException e) {
+                System.out.println("Client error: " + e.getMessage());
+            }
+        }
+    }
+}
