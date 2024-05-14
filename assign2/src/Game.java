@@ -10,11 +10,16 @@ public class Game implements Runnable{
     private List<ClientHandler> clients;
     private int turnsLeft;
     private Queue<Pair<Integer, Boolean>> board;
+    private List<Integer> boardList;
 
     public Game(int players, List<ClientHandler> clients) {
         this.clients = clients;
         this.turnsLeft = 50;
         this.board = new LinkedList<>();
+        boardList = new ArrayList<>();
+        for (int i = 0; i < 9; i++) {
+            boardList.add(0);
+        }
     }
 
     private void sendToAll(String message) {
@@ -64,13 +69,6 @@ public class Game implements Runnable{
     }
 
     private String boardToString() {
-        List<Integer> boardList = new ArrayList<Integer>();
-        for (int i = 0; i < 9; i++) {
-            boardList.add(0);
-        }
-        for (Pair<Integer, Boolean> pair : board) {
-            boardList.set(pair.getFirst(), pair.getSecond() ? 1 : 2);
-        }
         String boardString = "";
         for (int i = 0; i < boardList.size(); i++) {
             boardString += boardList.get(i);
@@ -107,6 +105,7 @@ public class Game implements Runnable{
     }
 
     private boolean checkWinCondition() {
+        List<Integer> boardList = new ArrayList<Integer>();
         return false;
     }
 
@@ -120,6 +119,7 @@ public class Game implements Runnable{
         String boardString;
         int turn;
         String move;
+        int moveInt;
 
         while (turnsLeft > 0) {
             boardString = boardToString();
@@ -132,11 +132,15 @@ public class Game implements Runnable{
                 System.out.println("Player " + turn + "'s turn");
                 move = receiveFromPlayer(clients.get(turn));
                 System.out.println("Player " + turn + " made move " + move);
-                if (checkValidMove(move) < 0) {
+                moveInt = checkValidMove(move);
+                if (moveInt < 0) {
                     clients.get(turn).sendMessage("INVALID_MOVE");
                 } else {
-                    if(board.size() == 6) board.poll();
-                    board.add(new Pair<Integer, Boolean>(checkValidMove(move), turn == 0));
+                    if(board.size() == 6) {
+                        boardList.set(board.poll().getFirst(), 0);
+                    }
+                    board.add(new Pair<Integer, Boolean>(moveInt, turn == 0));
+                    boardList.set(moveInt, turn == 0 ? 1 : 2);
                     break;
                 }
             }
