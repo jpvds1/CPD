@@ -175,13 +175,41 @@ public class Client {
 
     private void gameLoop() throws IOException, InterruptedException {
         String receivedMessage;
+        String board;
         while (true) {
-            send("CLIENT_PING");
+            System.out.println("Game loop");
             receivedMessage = receive();
-            if (receivedMessage != null && !receivedMessage.equals("SERVER_PONG")) {
+            System.out.println("Received message: " + receivedMessage);
+            if (receivedMessage == null) {
+                System.out.println("Unexpected Error.");
                 break;
             }
-            Thread.sleep(1000);
+
+            board = receivedMessage.substring(1);
+            if (receivedMessage == "INVALID_MOVE") {
+                System.out.println("Invalid move. Please try again.");
+                send("MOVE_" + gui.getUserInput());
+                continue;
+            }
+
+            if (receivedMessage.startsWith("Y")) {
+                System.out.println("Your turn");
+                gui.drawBoard(board);
+                System.out.println("Enter your move:");
+                send("MOVE_" + gui.getUserInput());
+            } else if (receivedMessage.startsWith("N")) {
+                System.out.println("Opponent's turn");
+                gui.drawBoard(board);
+            } else if (receivedMessage.equals("WIN")) {
+                System.out.println("You win!");
+                break;
+            } else if (receivedMessage.equals("LOSE")) {
+                System.out.println("You lose!");
+                break;
+            } else if (receivedMessage.equals("DRAW")) {
+                System.out.println("It's a draw!");
+                break;
+            }
         }
     }
 

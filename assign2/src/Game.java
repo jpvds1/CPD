@@ -2,21 +2,17 @@ import java.io.IOException;
 import java.net.Socket;
 import java.nio.ByteBuffer;
 import java.nio.channels.SocketChannel;
-import java.util.ArrayList;
-import java.util.List;
+import java.util.*;
 
 public class Game implements Runnable{
     private List<ClientHandler> clients;
     private int turnsLeft;
-    private List<Integer> board;
+    private Queue<Pair<Integer, Boolean>> board;
 
     public Game(int players, List<ClientHandler> clients) {
         this.clients = clients;
         this.turnsLeft = 50;
-        this.board = new ArrayList<Integer>();
-        for (int i = 0; i < 9; i++) {
-            board.add(0);
-        }
+        this.board = new LinkedList<>();
     }
 
     private void sendToAll(String message) {
@@ -66,9 +62,16 @@ public class Game implements Runnable{
     }
 
     private String boardToString() {
-        String boardString = "";
+        List<Integer> boardList = new ArrayList<Integer>();
         for (int i = 0; i < 9; i++) {
-            boardString += board.get(i);
+            boardList.add(0);
+        }
+        for (Pair<Integer, Boolean> pair : board) {
+            boardList.set(pair.getFirst(), pair.getSecond() ? 1 : 2);
+        }
+        String boardString = "";
+        for (int i = 0; i < boardList.size(); i++) {
+            boardString += boardList.get(i);
         }
         return boardString;
     }
@@ -100,7 +103,9 @@ public class Game implements Runnable{
             clients.get((turn + 1) % 2).sendMessage("N" + boardString);
 
             while (true) {
+                System.out.println("Player " + turn + "'s turn");
                 move = receiveFromPlayer(clients.get(turn));
+                System.out.println("Player " + turn + " made move " + move);
                 if (checkValidMove(move)) {
                     //board mechanics
                     break;
@@ -112,11 +117,36 @@ public class Game implements Runnable{
             if (checkWinCondition()) {
                 break;
             }
+
+            turnsLeft--;
         }
     }
 
     @Override
     public void run() {
         start();
+    }
+}
+
+class Pair<T, U> {
+    private final T first;
+    private final U second;
+
+    public Pair(T first, U second) {
+        this.first = first;
+        this.second = second;
+    }
+
+    public T getFirst() {
+        return first;
+    }
+
+    public U getSecond() {
+        return second;
+    }
+
+    @Override
+    public String toString() {
+        return "(" + first + ", " + second + ")";
     }
 }

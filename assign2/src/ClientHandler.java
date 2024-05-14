@@ -170,6 +170,10 @@ public class ClientHandler {
 
     public Boolean handleMessage(String message) throws IOException, SQLException {
         String response;
+        if (message.startsWith("MOVE_")) {
+            gameMessages.add(message);
+            return true;
+        }
         switch (message) {
             case "LOGIN":
                 return handleLogin();

@@ -69,7 +69,11 @@ public class GUI {
         return input;
     }
 
-
+    public void drawBoard(String board) {
+        System.out.println(board.substring(0, 3));
+        System.out.println(board.substring(3, 6));
+        System.out.println(board.substring(6, 9));
+    }
 
     public void loginMenu() {
         System.out.println("Login\nEnter your username: ");
