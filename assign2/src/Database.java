@@ -62,6 +62,19 @@ public class Database {
         return null;
     }
 
+    public int getRank(String username) {
+        for (userData row : data) {
+            if (row.getUsername().equals(username)) {
+                return row.getRank();
+            }
+        }
+        return 100;
+    }
+
+    public int getSize(){
+        return data.size();
+    }
+
     public class userData {
         public String username;
         public String password;

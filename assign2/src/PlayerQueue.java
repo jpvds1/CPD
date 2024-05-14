@@ -27,17 +27,41 @@ public class PlayerQueue {
 
     public synchronized void addPlayer(ClientHandler client, boolean isRanked) {
         queueLock.lock();
-
+        Player player = client.getPlayer();
+        boolean replace = false;
+        if(lastActiveTime.containsKey(player.getToken())){
+            replace = true;
+        }
         try {
             if (isRanked) {
-                rankedQueue.add(client);
+                if(replace){
+                    ListIterator<ClientHandler> iterator = rankedQueue.listIterator();
+                    while (iterator.hasNext()) {
+                        ClientHandler currentClient = iterator.next();
+                        if (currentClient.getPlayer().getToken().equals(player.getToken())) {
+                            iterator.set(client);
+                        }
+                    }
+                } else {
+                    rankedQueue.add(client);
+                }
             } else {
-                casualQueue.add(client);
+                if(replace){
+                    ListIterator<ClientHandler> iterator = casualQueue.listIterator();
+                    while (iterator.hasNext()) {
+                        ClientHandler currentClient = iterator.next();
+                        if (currentClient.getPlayer().getToken().equals(player.getToken())) {
+                            iterator.set(client);
+                        }
+                    }
+                } else {
+                    casualQueue.add(client);
+                }
             }
             if (rankedQueue.size() >= 2 || casualQueue.size() >= 2) {
                 queueCondition.signalAll();
             }
-            lastActiveTime.put(client.getPlayer().getToken(), System.currentTimeMillis());
+            lastActiveTime.put(player.getToken(), System.currentTimeMillis());
         } finally {
             queueLock.unlock();
         }

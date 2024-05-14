@@ -91,8 +91,9 @@ public class ClientHandler implements Runnable {
         }
 
         String token = Server.database.getToken(username);
+        int rank = Server.database.getRank(username);
 
-        this.player = new Player(username, 100, token, clientSocket);
+        this.player = new Player(username, rank, token, clientSocket);
 
         Server.players.add(this);
 
