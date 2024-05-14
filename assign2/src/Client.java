@@ -177,7 +177,6 @@ public class Client {
         String receivedMessage;
         String board;
         while (true) {
-            System.out.println("Game loop");
             receivedMessage = receive();
             System.out.println("Received message: " + receivedMessage);
             if (receivedMessage == null) {
@@ -193,7 +192,7 @@ public class Client {
             }
 
             if (receivedMessage.startsWith("Y")) {
-                System.out.println("Your turn");
+                System.out.println("Your turn (col,row)");
                 gui.drawBoard(board);
                 System.out.println("Enter your move:");
                 send("MOVE_" + gui.getUserInput());

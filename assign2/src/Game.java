@@ -83,10 +83,10 @@ public class Game implements Runnable{
         System.out.println("Checking move: " + move);
         int boardIndex = -1;
         Queue<Pair<Integer, Boolean>> boardCopy = new LinkedList<>(board);
-        boardCopy.poll();
+        if (boardCopy.size() == 6) boardCopy.poll();
         try {
-            int col = Integer.parseInt(move.substring(0, 1));
-            int row = Integer.parseInt(move.substring(2, 3));
+            int row = Integer.parseInt(move.substring(0, 1));
+            int col = Integer.parseInt(move.substring(2, 3));
 
             System.out.println("col: " + col + " row: " + row);
 
@@ -135,7 +135,7 @@ public class Game implements Runnable{
                 if (checkValidMove(move) < 0) {
                     clients.get(turn).sendMessage("INVALID_MOVE");
                 } else {
-                    board.poll();
+                    if(board.size() == 6) board.poll();
                     board.add(new Pair<Integer, Boolean>(checkValidMove(move), turn == 0));
                     break;
                 }
