@@ -186,7 +186,7 @@ public class Client {
             }
 
             board = receivedMessage.substring(1);
-            if (receivedMessage == "INVALID_MOVE") {
+            if (receivedMessage.equals("INVALID_MOVE")) {
                 System.out.println("Invalid move. Please try again.");
                 send("MOVE_" + gui.getUserInput());
                 continue;

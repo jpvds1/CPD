@@ -5,6 +5,8 @@ import java.nio.channels.SocketChannel;
 import java.util.*;
 
 public class Game implements Runnable{
+    private static final int COLUMN_SIZE = 3;
+    private static final int ROW_SIZE = 3;
     private List<ClientHandler> clients;
     private int turnsLeft;
     private Queue<Pair<Integer, Boolean>> board;
@@ -76,8 +78,32 @@ public class Game implements Runnable{
         return boardString;
     }
 
-    private boolean checkValidMove(String move) {
-        return true;
+    private int checkValidMove(String move) {
+        move = move.substring(5);
+        System.out.println("Checking move: " + move);
+        int boardIndex = -1;
+        Queue<Pair<Integer, Boolean>> boardCopy = new LinkedList<>(board);
+        boardCopy.poll();
+        try {
+            int col = Integer.parseInt(move.substring(0, 1));
+            int row = Integer.parseInt(move.substring(2, 3));
+
+            System.out.println("col: " + col + " row: " + row);
+
+            if (col < 1 || col > COLUMN_SIZE || row < 1 || row > ROW_SIZE) {
+                return -1;
+            }
+            boardIndex = (col - 1) * ROW_SIZE + row - 1;
+            for (Pair<Integer, Boolean> pair : boardCopy) {
+                if (pair.getFirst() == boardIndex) {
+                    return -1;
+                }
+            }
+        } catch (NumberFormatException | IndexOutOfBoundsException e) {
+            System.out.println("exception");
+            return -1;
+        }
+        return boardIndex;
     }
 
     private boolean checkWinCondition() {
@@ -106,11 +132,12 @@ public class Game implements Runnable{
                 System.out.println("Player " + turn + "'s turn");
                 move = receiveFromPlayer(clients.get(turn));
                 System.out.println("Player " + turn + " made move " + move);
-                if (checkValidMove(move)) {
-                    //board mechanics
-                    break;
-                } else {
+                if (checkValidMove(move) < 0) {
                     clients.get(turn).sendMessage("INVALID_MOVE");
+                } else {
+                    board.poll();
+                    board.add(new Pair<Integer, Boolean>(checkValidMove(move), turn == 0));
+                    break;
                 }
             }
 
