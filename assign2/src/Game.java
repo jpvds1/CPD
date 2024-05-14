@@ -2,13 +2,21 @@ import java.io.IOException;
 import java.net.Socket;
 import java.nio.ByteBuffer;
 import java.nio.channels.SocketChannel;
+import java.util.ArrayList;
 import java.util.List;
 
 public class Game implements Runnable{
     private List<ClientHandler> clients;
+    private int turnsLeft;
+    private List<Integer> board;
 
     public Game(int players, List<ClientHandler> clients) {
         this.clients = clients;
+        this.turnsLeft = 50;
+        this.board = new ArrayList<Integer>();
+        for (int i = 0; i < 9; i++) {
+            board.add(0);
+        }
     }
 
     private void sendToAll(String message) {
@@ -17,18 +25,25 @@ public class Game implements Runnable{
         }
     }
 
-    public boolean playersReady() {
-        sendToAll("GAME_FOUND");
-        boolean readyClient1 = false;
-        boolean readyClient2 = false;
-        while (!readyClient1 || !readyClient2) {
-            if (!clients.get(0).gameMessagesEmpty() && clients.get(0).getGameMessage().equals("GAME_ACKNOWLEDGE")) {
-                readyClient1 = true;
-            }
-            if (!clients.get(1).gameMessagesEmpty() && clients.get(1).getGameMessage().equals("GAME_ACKNOWLEDGE")) {
-                readyClient2 = true;
+    private void receiveFromAll(String message) {
+        List<Boolean> ready = new ArrayList<Boolean>();
+        for (ClientHandler client : clients) {
+            ready.add(false);
+        }
+        while (ready.contains(false)) {
+            for (int i = 0; i < clients.size(); i++) {
+                if (!ready.get(i) && !clients.get(i).gameMessagesEmpty() && clients.get(i).getGameMessage().equals(message)) {
+                    ready.set(i, true);
+                }
             }
         }
+    }
+
+    public boolean playersReady() {
+        sendToAll("GAME_FOUND");
+
+        receiveFromAll("GAME_ACKNOWLEDGE");
+
         System.out.println("Both players are ready");
         return true;
     }
