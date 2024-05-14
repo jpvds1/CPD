@@ -2,17 +2,20 @@ import java.io.IOException;
 import java.nio.ByteBuffer;
 import java.nio.channels.SocketChannel;
 import java.sql.SQLException;
+import java.util.LinkedList;
+import java.util.Queue;
 
 public class ClientHandler {
     private final SocketChannel clientSocket;
     private final ByteBuffer buffer;
-
     private Player player;
+    private Queue<String> gameMessages;
 
     public ClientHandler(SocketChannel clientSocket) {
         this.clientSocket = clientSocket;
         this.buffer = ByteBuffer.allocate(1024);
-        player = null;
+        this.player = null;
+        this.gameMessages = new LinkedList<>();
     }
 
     private void disconnectClient() {
@@ -156,12 +159,13 @@ public class ClientHandler {
         sendMessage("RECONNECT_ACCEPTED");
         return true;
     }
-    private void gameLoop() {
-        while (true) {
-            String message = receiveMessage();
-            if (message == null) break;
-            System.out.println("Received message: " + message);
-        }
+
+    public boolean gameMessagesEmpty() {
+        return gameMessages.isEmpty();
+    }
+
+    public String getGameMessage() {
+        return gameMessages.poll();
     }
 
     public Boolean handleMessage(String message) throws IOException, SQLException {
@@ -192,7 +196,7 @@ public class ClientHandler {
                 sendMessage(response);
                 return true;
             case "GAME_ACKNOWLEDGE":
-                gameLoop();
+                gameMessages.add(message);
                 return true;
             case "DISCONNECT":
                 disconnectClient();

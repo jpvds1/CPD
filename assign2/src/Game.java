@@ -22,17 +22,12 @@ public class Game implements Runnable{
         boolean readyClient1 = false;
         boolean readyClient2 = false;
         while (!readyClient1 || !readyClient2) {
-            System.out.println(2);
-            if (clients.get(0).receiveMessage().equals("GAME_ACKNOWLEDGE")) {
-                System.out.println(3);
+            if (!clients.get(0).gameMessagesEmpty() && clients.get(0).getGameMessage().equals("GAME_ACKNOWLEDGE")) {
                 readyClient1 = true;
             }
-            System.out.println(5);
-            if (clients.get(1).receiveMessage().equals("GAME_ACKNOWLEDGE")) {
-                System.out.println(6);
+            if (!clients.get(1).gameMessagesEmpty() && clients.get(1).getGameMessage().equals("GAME_ACKNOWLEDGE")) {
                 readyClient2 = true;
             }
-            System.out.println(7);
         }
         System.out.println("Both players are ready");
         return true;
