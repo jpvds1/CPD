@@ -190,8 +190,10 @@ public class Client {
         if (receivedMessage != null && receivedMessage.equals("GAME_FOUND")) {
             System.out.println("Game found");
         }
+        send("GAME_ACKNOWLEDGE");
         gameLoop();
     }
+
 
     private void casualGame() throws IOException, InterruptedException {
         System.out.println("Casual game queue");

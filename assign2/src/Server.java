@@ -48,7 +48,28 @@ public class Server {
                 try {
                     SocketChannel clientSocket = serverSocket.accept();
                     System.out.println("Client connected: " + clientSocket.getRemoteAddress());
-                    new Thread(new ClientHandler(clientSocket)).start();
+                    Runnable newClientHandlerRunnable = () -> {
+                        ClientHandler clientHandler = new ClientHandler(clientSocket);
+                        try {
+                            while (true) {
+                                String message = clientHandler.receiveMessage();
+                                System.out.println("Received message: " + message);
+
+                                if (!clientHandler.handleMessage(message)) break;
+                            }
+                        } catch (IOException e) {
+                            System.out.println("Client error: " + e.getMessage());
+                        } catch (SQLException e) {
+                            System.out.println("Database error: " + e.getMessage());
+                        } finally {
+                            try {
+                                clientSocket.close();
+                            } catch (IOException e) {
+                                System.out.println("Client error: " + e.getMessage());
+                            }
+                        }
+                    };
+                    new Thread(newClientHandlerRunnable).start();
                 } catch (IOException e) {
                     System.out.println("Server error: " + e.getMessage());
                 }

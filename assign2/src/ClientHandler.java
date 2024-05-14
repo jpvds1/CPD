@@ -3,7 +3,7 @@ import java.nio.ByteBuffer;
 import java.nio.channels.SocketChannel;
 import java.sql.SQLException;
 
-public class ClientHandler implements Runnable {
+public class ClientHandler {
     private final SocketChannel clientSocket;
     private final ByteBuffer buffer;
 
@@ -32,7 +32,7 @@ public class ClientHandler implements Runnable {
         }
     }
 
-    private String receiveMessage() {
+    public String receiveMessage() {
         buffer.clear();
         int bytesRead;
         try {
@@ -145,6 +145,9 @@ public class ClientHandler implements Runnable {
 
         Server.players.add(this);
 
+        response = "NO_RECONNECT";
+        sendMessage(response);
+
         return true;
     }
 
@@ -153,8 +156,15 @@ public class ClientHandler implements Runnable {
         sendMessage("RECONNECT_ACCEPTED");
         return true;
     }
+    private void gameLoop() {
+        while (true) {
+            String message = receiveMessage();
+            if (message == null) break;
+            System.out.println("Received message: " + message);
+        }
+    }
 
-    private Boolean handleMessage(String message) throws IOException, SQLException {
+    public Boolean handleMessage(String message) throws IOException, SQLException {
         String response;
         switch (message) {
             case "LOGIN":
@@ -181,6 +191,9 @@ public class ClientHandler implements Runnable {
                 response = "LEADERBOARD_ACKNOWLEDGE";
                 sendMessage(response);
                 return true;
+            case "GAME_ACKNOWLEDGE":
+                gameLoop();
+                return true;
             case "DISCONNECT":
                 disconnectClient();
                 return false;
@@ -201,27 +214,5 @@ public class ClientHandler implements Runnable {
 
     public Player getPlayer() {
         return player;
-    }
-
-    @Override
-    public void run() {
-        try {
-            while (true) {
-                String message = receiveMessage();
-                System.out.println("Received message: " + message);
-
-                if (!handleMessage(message)) break;
-            }
-        } catch (IOException e) {
-            System.out.println("Client error: " + e.getMessage());
-        } catch (SQLException e) {
-            System.out.println("Database error: " + e.getMessage());
-        } finally {
-            try {
-                clientSocket.close();
-            } catch (IOException e) {
-                System.out.println("Client error: " + e.getMessage());
-            }
-        }
     }
 }
