@@ -12,27 +12,18 @@ import java.util.concurrent.*;
 import java.util.concurrent.locks.Condition;
 import java.util.concurrent.locks.ReentrantLock;
 
+import static java.lang.Thread.sleep;
+
 public class Server {
 
     int port;
     private ServerSocketChannel serverSocket;
     private ExecutorService executorServiceAuth;
-
     private ExecutorService executorServiceMatch;
-
     public static Database database;
-
-    public static Queue<ClientHandler> casualQueue;
-
-    public static Queue<ClientHandler> rankedQueue;
-
+    public static PlayerQueue playerQueue;
     public static List<ClientHandler> players;
-
     private final ReentrantLock queueLock;
-
-    private final Condition casualQueueCondition;
-
-    private final Condition  rankedQueueCondition;
 
 
     public Server(int port) {
@@ -40,12 +31,9 @@ public class Server {
         this.executorServiceAuth = Executors.newCachedThreadPool();
         this.executorServiceMatch = Executors.newCachedThreadPool();
         database = new Database("../database/data.txt");
-        this.casualQueue = new LinkedList<>();
-        this.rankedQueue = new LinkedList<>();
         this.players = new LinkedList<>();
         this.queueLock = new ReentrantLock();
-        this.casualQueueCondition = queueLock.newCondition();
-        this.rankedQueueCondition = queueLock.newCondition();
+        playerQueue = new PlayerQueue(queueLock);
     }
 
     private void start() {
@@ -75,22 +63,19 @@ public class Server {
             while (true) {
                 queueLock.lock();
                 try {
-                    while (casualQueue.size() < 2 && rankedQueue.size() < 2) {
-                        casualQueueCondition.await();
-                        rankedQueueCondition.await();
+                    while (!playerQueue.isCasualMatchReady() && !playerQueue.isRankedMatchReady()) {
+                        playerQueue.getQueueCondition().await();
                     }
 
-                    if (casualQueue.size() >= 2) {
-                        ClientHandler client1 = casualQueue.poll();
-                        ClientHandler client2 = casualQueue.poll();
-                        System.out.println("Match found: " + client1.getPlayer().getUsername() + " vs " + client2.getPlayer().getUsername());
-                        executorServiceMatch.execute(new Game(2, List.of(client1, client2)));
+                    if (playerQueue.isCasualMatchReady()) {
+                        List<ClientHandler> casualPlayers = playerQueue.getMatchPlayers(false);
+                        System.out.println("Match found: " + casualPlayers.get(0).getPlayer().getUsername() + " vs " + casualPlayers.get(1).getPlayer().getUsername());
+                        executorServiceMatch.execute(new Game(2, casualPlayers));
                     }
-                    if (rankedQueue.size() >= 2) {
-                        ClientHandler client1 = rankedQueue.poll();
-                        ClientHandler client2 = rankedQueue.poll();
-                        System.out.println("Match found: " + client1.getPlayer().getUsername() + " vs " + client2.getPlayer().getUsername());
-                        executorServiceMatch.execute(new Game(2, List.of(client1, client2)));
+                    if (playerQueue.isRankedMatchReady()) {
+                        List<ClientHandler> rankedPlayers = playerQueue.getMatchPlayers(true);
+                        System.out.println("Match found: " + rankedPlayers.get(0).getPlayer().getUsername() + " vs " + rankedPlayers.get(1).getPlayer().getUsername());
+                        executorServiceMatch.execute(new Game(2, rankedPlayers));
                     }
                 } catch (InterruptedException e) {
                     System.out.println("Server error: " + e.getMessage());

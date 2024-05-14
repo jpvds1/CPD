@@ -148,12 +148,12 @@ public class ClientHandler implements Runnable {
                 sendMessage(response);
                 return true;
             case "CASUAL_REQUEST":
-                Server.casualQueue.add(this);
+                Server.playerQueue.addPlayer(this, false); // Add to casual queue
                 response = "CASUAL_ACKNOWLEDGE";
                 sendMessage(response);
                 return true;
             case "RANKED_REQUEST":
-                Server.rankedQueue.add(this);
+                Server.playerQueue.addPlayer(this, true); // Add to ranked queue
                 response = "RANKED_ACKNOWLEDGE";
                 sendMessage(response);
                 return true;

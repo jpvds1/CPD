@@ -1,4 +1,6 @@
 import java.util.*;
+import java.util.concurrent.locks.Condition;
+import java.util.concurrent.locks.ReentrantLock;
 
 public class PlayerQueue {
     private static final long TIMEOUT = 60000; // 60 seconds
@@ -7,7 +9,14 @@ public class PlayerQueue {
     private final Map<String, Long> lastActiveTime = new HashMap<>();
     private final Timer timer = new Timer(true);
 
-    public PlayerQueue() {
+    private final ReentrantLock queueLock;
+
+    private final Condition queueCondition;
+
+
+    public PlayerQueue(ReentrantLock queueLock) {
+        this.queueLock = queueLock;
+        this.queueCondition = this.queueLock.newCondition();
         timer.scheduleAtFixedRate(new TimerTask() {
             @Override
             public void run() {
@@ -17,13 +26,23 @@ public class PlayerQueue {
     }
 
     public synchronized void addPlayer(ClientHandler client, boolean isRanked) {
-        if (isRanked) {
-            rankedQueue.add(client);
-        } else {
-            casualQueue.add(client);
+        queueLock.lock();
+
+        try {
+            if (isRanked) {
+                rankedQueue.add(client);
+            } else {
+                casualQueue.add(client);
+            }
+            if (rankedQueue.size() >= 2 || casualQueue.size() >= 2) {
+                queueCondition.signalAll();
+            }
+            lastActiveTime.put(client.getPlayer().getToken(), System.currentTimeMillis());
+        } finally {
+            queueLock.unlock();
         }
-        lastActiveTime.put(client.getPlayer().getToken(), System.currentTimeMillis());
     }
+
 
     public synchronized void removePlayer(ClientHandler client, boolean isRanked) {
         if (isRanked) {
@@ -37,6 +56,7 @@ public class PlayerQueue {
     public synchronized void playerReconnected(String playerToken) {
         if (lastActiveTime.containsKey(playerToken)) {
             lastActiveTime.put(playerToken, System.currentTimeMillis());
+            System.out.println("Player reconnected: " + playerToken);
         }
     }
 
@@ -57,6 +77,27 @@ public class PlayerQueue {
             }
         }
     }
+
+    public synchronized boolean isCasualMatchReady() {
+        return casualQueue.size() >= 2;
+    }
+
+    public synchronized boolean isRankedMatchReady() {
+        return rankedQueue.size() >= 2;
+    }
+
+    public synchronized List<ClientHandler> getMatchPlayers(boolean isRanked) {
+        if (isRanked) {
+            return List.of(rankedQueue.poll(), rankedQueue.poll());
+        } else {
+            return List.of(casualQueue.poll(), casualQueue.poll());
+        }
+    }
+
+    public Condition getQueueCondition() {
+        return queueCondition;
+    }
+
 
     public void shutdown() {
         timer.cancel();
