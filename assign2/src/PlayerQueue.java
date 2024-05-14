@@ -96,6 +96,10 @@ public class PlayerQueue {
         return queueCondition;
     }
 
+    public boolean isPlayerInQueue(String token){
+        return lastActiveTime.containsKey(token);
+    }
+
 
     public void shutdown() {
         timer.cancel();

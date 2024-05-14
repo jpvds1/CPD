@@ -8,7 +8,6 @@ import java.sql.SQLException;
 import java.util.LinkedList;
 import java.util.List;
 import java.util.Queue;
-import java.util.concurrent.*;
 import java.util.concurrent.locks.Condition;
 import java.util.concurrent.locks.ReentrantLock;
 
@@ -18,22 +17,19 @@ public class Server {
 
     int port;
     private ServerSocketChannel serverSocket;
-    private ExecutorService executorServiceAuth;
-    private ExecutorService executorServiceMatch;
     public static Database database;
     public static PlayerQueue playerQueue;
     public static List<ClientHandler> players;
     private final ReentrantLock queueLock;
-
+    private List<Thread> matches;
 
     public Server(int port) {
         this.port = port;
-        this.executorServiceAuth = Executors.newCachedThreadPool();
-        this.executorServiceMatch = Executors.newCachedThreadPool();
         database = new Database("../database/data.txt");
         this.players = new LinkedList<>();
         this.queueLock = new ReentrantLock();
         playerQueue = new PlayerQueue(queueLock);
+        matches = new LinkedList<>();
     }
 
     private void start() {
@@ -52,7 +48,7 @@ public class Server {
                 try {
                     SocketChannel clientSocket = serverSocket.accept();
                     System.out.println("Client connected: " + clientSocket.getRemoteAddress());
-                    executorServiceAuth.execute(new ClientHandler(clientSocket));
+                    new Thread(new ClientHandler(clientSocket)).start();
                 } catch (IOException e) {
                     System.out.println("Server error: " + e.getMessage());
                 }
@@ -63,6 +59,7 @@ public class Server {
             while (true) {
                 queueLock.lock();
                 try {
+                    
                     while (!playerQueue.isCasualMatchReady() && !playerQueue.isRankedMatchReady()) {
                         playerQueue.getQueueCondition().await();
                     }
@@ -70,12 +67,16 @@ public class Server {
                     if (playerQueue.isCasualMatchReady()) {
                         List<ClientHandler> casualPlayers = playerQueue.getMatchPlayers(false);
                         System.out.println("Match found: " + casualPlayers.get(0).getPlayer().getUsername() + " vs " + casualPlayers.get(1).getPlayer().getUsername());
-                        executorServiceMatch.execute(new Game(2, casualPlayers));
+                        Thread game = new Thread(new Game(2, casualPlayers));
+                        matches.add(game);
+                        game.start();
                     }
                     if (playerQueue.isRankedMatchReady()) {
                         List<ClientHandler> rankedPlayers = playerQueue.getMatchPlayers(true);
                         System.out.println("Match found: " + rankedPlayers.get(0).getPlayer().getUsername() + " vs " + rankedPlayers.get(1).getPlayer().getUsername());
-                        executorServiceMatch.execute(new Game(2, rankedPlayers));
+                        Thread game = new Thread(new Game(2, rankedPlayers));
+                        matches.add(game);
+                        game.start();
                     }
                 } catch (InterruptedException e) {
                     System.out.println("Server error: " + e.getMessage());
@@ -91,7 +92,6 @@ public class Server {
 
     private void stop() {
         try {
-            executorServiceAuth.shutdown();
             serverSocket.close();
         } catch (IOException e) {
             System.out.println("Server error: " + e.getMessage());
