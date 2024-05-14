@@ -97,6 +97,10 @@ public class Client {
                 System.out.println("Login successful.");
                 return true;
             }
+            else if(receivedMessage.equals("RECONNECT")){
+                System.out.println("Reconnected.");
+                return true;
+            }
         }
     }
 

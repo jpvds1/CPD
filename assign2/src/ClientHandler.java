@@ -76,12 +76,18 @@ public class ClientHandler implements Runnable {
             }
         }
 
+        boolean reconnected = false;
         while(true) {
             password = receiveMessage();
             if (password == null) return false;
 
             if(Server.database.authenticate(username, password)) {
+                String token = Server.database.getToken(username);
                 response = "LOGIN_SUCCESS";
+                if(Server.playerQueue.isPlayerPresent(token)){
+                    response = "RECONNECT";
+                    reconnected = true;
+                }
                 sendMessage(response);
                 break;
             } else {
@@ -94,6 +100,9 @@ public class ClientHandler implements Runnable {
         int rank = Server.database.getRank(username);
 
         this.player = new Player(username, rank, token, clientSocket);
+        if (reconnected) {
+            
+        }
 
         Server.players.add(this);
 

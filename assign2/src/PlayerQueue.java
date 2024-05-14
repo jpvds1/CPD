@@ -27,41 +27,15 @@ public class PlayerQueue {
 
     public synchronized void addPlayer(ClientHandler client, boolean isRanked) {
         queueLock.lock();
-        Player player = client.getPlayer();
-        boolean replace = false;
-        if(lastActiveTime.containsKey(player.getToken())){
-            replace = true;
-        }
         try {
             if (isRanked) {
-                if(replace){
-                    ListIterator<ClientHandler> iterator = rankedQueue.listIterator();
-                    while (iterator.hasNext()) {
-                        ClientHandler currentClient = iterator.next();
-                        if (currentClient.getPlayer().getToken().equals(player.getToken())) {
-                            iterator.set(client);
-                        }
-                    }
-                } else {
-                    rankedQueue.add(client);
-                }
+                rankedQueue.add(client);
             } else {
-                if(replace){
-                    ListIterator<ClientHandler> iterator = casualQueue.listIterator();
-                    while (iterator.hasNext()) {
-                        ClientHandler currentClient = iterator.next();
-                        if (currentClient.getPlayer().getToken().equals(player.getToken())) {
-                            iterator.set(client);
-                        }
-                    }
-                } else {
-                    casualQueue.add(client);
-                }
+                casualQueue.add(client);
             }
             if (rankedQueue.size() >= 2 || casualQueue.size() >= 2) {
                 queueCondition.signalAll();
             }
-            lastActiveTime.put(player.getToken(), System.currentTimeMillis());
         } finally {
             queueLock.unlock();
         }
@@ -125,5 +99,34 @@ public class PlayerQueue {
 
     public void shutdown() {
         timer.cancel();
+    }
+
+    public boolean isPlayerPresent(String token){
+        return lastActiveTime.containsKey(token);
+    }
+
+    public void reconnectPlayer(ClientHandler client){
+        String playerToken = client.getPlayer().getToken();
+        lastActiveTime.put(playerToken, System.currentTimeMillis());
+
+        ListIterator<ClientHandler> iterator = rankedQueue.listIterator();
+        while (iterator.hasNext()) {
+            ClientHandler currentClient = iterator.next();
+            if (currentClient.getPlayer().getToken().equals(playerToken)) {
+                iterator.set(client);
+                return;
+            }
+        }
+
+        iterator = casualQueue.listIterator();
+        while (iterator.hasNext()) {
+            ClientHandler currentClient = iterator.next();
+            if (currentClient.getPlayer().getToken().equals(playerToken)) {
+                iterator.set(client);
+                return;
+            }
+        }
+
+        System.out.println("Player reconnected: " + playerToken);
     }
 }
