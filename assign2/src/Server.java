@@ -9,6 +9,8 @@ import java.util.LinkedList;
 import java.util.List;
 import java.util.Queue;
 import java.util.concurrent.*;
+import java.util.concurrent.locks.Condition;
+import java.util.concurrent.locks.ReentrantLock;
 
 public class Server {
 
@@ -26,15 +28,24 @@ public class Server {
 
     public static List<ClientHandler> players;
 
+    private final ReentrantLock queueLock;
+
+    private final Condition casualQueueCondition;
+
+    private final Condition  rankedQueueCondition;
+
 
     public Server(int port) {
         this.port = port;
         this.executorServiceAuth = Executors.newCachedThreadPool();
         this.executorServiceMatch = Executors.newCachedThreadPool();
         database = new Database("../database/data.txt");
-        this.casualQueue = new ConcurrentLinkedQueue<>();
-        this.rankedQueue = new ConcurrentLinkedQueue<>();
-        this.players = new CopyOnWriteArrayList<>();
+        this.casualQueue = new LinkedList<>();
+        this.rankedQueue = new LinkedList<>();
+        this.players = new LinkedList<>();
+        this.queueLock = new ReentrantLock();
+        this.casualQueueCondition = queueLock.newCondition();
+        this.rankedQueueCondition = queueLock.newCondition();
     }
 
     private void start() {
@@ -62,17 +73,29 @@ public class Server {
 
         Thread matchThread = new Thread(() -> {
             while (true) {
-                if (casualQueue.size() >= 2) {
-                    ClientHandler client1 = casualQueue.poll();
-                    ClientHandler client2 = casualQueue.poll();
-                    System.out.println("Match found: " + client1.getPlayer().getUsername() + " vs " + client2.getPlayer().getUsername());
-                    executorServiceMatch.execute(new Game(2, List.of(client1, client2)));
-                }
-                if (rankedQueue.size() >= 2) {
-                    ClientHandler client1 = rankedQueue.poll();
-                    ClientHandler client2 = rankedQueue.poll();
-                    System.out.println("Match found: " + client1.getPlayer().getUsername() + " vs " + client2.getPlayer().getUsername());
-                    executorServiceMatch.execute(new Game(2, List.of(client1, client2)));
+                queueLock.lock();
+                try {
+                    while (casualQueue.size() < 2 && rankedQueue.size() < 2) {
+                        casualQueueCondition.await();
+                        rankedQueueCondition.await();
+                    }
+
+                    if (casualQueue.size() >= 2) {
+                        ClientHandler client1 = casualQueue.poll();
+                        ClientHandler client2 = casualQueue.poll();
+                        System.out.println("Match found: " + client1.getPlayer().getUsername() + " vs " + client2.getPlayer().getUsername());
+                        executorServiceMatch.execute(new Game(2, List.of(client1, client2)));
+                    }
+                    if (rankedQueue.size() >= 2) {
+                        ClientHandler client1 = rankedQueue.poll();
+                        ClientHandler client2 = rankedQueue.poll();
+                        System.out.println("Match found: " + client1.getPlayer().getUsername() + " vs " + client2.getPlayer().getUsername());
+                        executorServiceMatch.execute(new Game(2, List.of(client1, client2)));
+                    }
+                } catch (InterruptedException e) {
+                    System.out.println("Server error: " + e.getMessage());
+                } finally {
+                    queueLock.unlock();
                 }
             }
         });
