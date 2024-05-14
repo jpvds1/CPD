@@ -31,12 +31,29 @@ public class Game implements Runnable{
             ready.add(false);
         }
         while (ready.contains(false)) {
-            for (int i = 0; i < clients.size(); i++) {
-                if (!ready.get(i) && !clients.get(i).gameMessagesEmpty() && clients.get(i).getGameMessage().equals(message)) {
-                    ready.set(i, true);
+
+            try {
+                for (int i = 0; i < clients.size(); i++) {
+                    if (!ready.get(i) && !clients.get(i).gameMessagesEmpty() && clients.get(i).getGameMessage().equals(message)) {
+                        ready.set(i, true);
+                    }
                 }
+                Thread.sleep(100);
+            } catch (Exception e) {
+                e.printStackTrace();
             }
         }
+    }
+
+    private String receiveFromPlayer(ClientHandler client) {
+        while (client.gameMessagesEmpty()) {
+            try {
+                Thread.sleep(100);
+            } catch (InterruptedException e) {
+                e.printStackTrace();
+            }
+        }
+        return client.getGameMessage();
     }
 
     public boolean playersReady() {
@@ -48,6 +65,22 @@ public class Game implements Runnable{
         return true;
     }
 
+    private String boardToString() {
+        String boardString = "";
+        for (int i = 0; i < 9; i++) {
+            boardString += board.get(i);
+        }
+        return boardString;
+    }
+
+    private boolean checkValidMove(String move) {
+        return true;
+    }
+
+    private boolean checkWinCondition() {
+        return false;
+    }
+
     public void start() {
         System.out.println("Starting game with " + clients.size() + " players");
 
@@ -55,7 +88,31 @@ public class Game implements Runnable{
             System.out.println("All players are ready");
         }
 
-        while (true);
+        String boardString;
+        int turn;
+        String move;
+
+        while (turnsLeft > 0) {
+            boardString = boardToString();
+            turn = turnsLeft % 2;
+
+            clients.get(turn).sendMessage("Y" + boardString);
+            clients.get((turn + 1) % 2).sendMessage("N" + boardString);
+
+            while (true) {
+                move = receiveFromPlayer(clients.get(turn));
+                if (checkValidMove(move)) {
+                    //board mechanics
+                    break;
+                } else {
+                    clients.get(turn).sendMessage("INVALID_MOVE");
+                }
+            }
+
+            if (checkWinCondition()) {
+                break;
+            }
+        }
     }
 
     @Override
