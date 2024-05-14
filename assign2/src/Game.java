@@ -105,7 +105,14 @@ public class Game implements Runnable{
     }
 
     private boolean checkWinCondition() {
-        List<Integer> boardList = new ArrayList<Integer>();
+        if (boardList.get(0) == boardList.get(1) && boardList.get(1) == boardList.get(2) && boardList.get(0) != 0) return true;
+        if (boardList.get(3) == boardList.get(4) && boardList.get(4) == boardList.get(5) && boardList.get(3) != 0) return true;
+        if (boardList.get(6) == boardList.get(7) && boardList.get(7) == boardList.get(8) && boardList.get(6) != 0) return true;
+        if (boardList.get(0) == boardList.get(3) && boardList.get(3) == boardList.get(6) && boardList.get(0) != 0) return true;
+        if (boardList.get(1) == boardList.get(4) && boardList.get(4) == boardList.get(7) && boardList.get(1) != 0) return true;
+        if (boardList.get(2) == boardList.get(5) && boardList.get(5) == boardList.get(8) && boardList.get(2) != 0) return true;
+        if (boardList.get(0) == boardList.get(4) && boardList.get(4) == boardList.get(8) && boardList.get(0) != 0) return true;
+        if (boardList.get(2) == boardList.get(4) && boardList.get(4) == boardList.get(6) && boardList.get(2) != 0) return true;
         return false;
     }
 
@@ -145,6 +152,7 @@ public class Game implements Runnable{
                 }
             }
 
+            
             if (checkWinCondition()) {
                 break;
             }
