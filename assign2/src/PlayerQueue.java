@@ -100,13 +100,8 @@ public class PlayerQueue {
         return lastActiveTime.containsKey(token);
     }
 
-
     public void shutdown() {
         timer.cancel();
-    }
-
-    public boolean isPlayerPresent(String token){
-        return lastActiveTime.containsKey(token);
     }
 
     public void reconnectPlayer(ClientHandler client){

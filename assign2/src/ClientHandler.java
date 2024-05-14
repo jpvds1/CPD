@@ -84,8 +84,7 @@ public class ClientHandler implements Runnable {
             if(Server.database.authenticate(username, password)) {
                 String token = Server.database.getToken(username);
                 response = "LOGIN_SUCCESS";
-                if(Server.playerQueue.isPlayerPresent(token)){
-                    response = "RECONNECT";
+                if(Server.playerQueue.isPlayerInQueue(token)){
                     reconnected = true;
                 }
                 sendMessage(response);
@@ -101,9 +100,12 @@ public class ClientHandler implements Runnable {
 
         this.player = new Player(username, rank, token, clientSocket);
         if (reconnected) {
-            
+            response = "RECONNECT";
+            sendMessage(response);
+        } else {
+            response = "NO_RECONNECT";
+            sendMessage(response);
         }
-
         Server.players.add(this);
 
         return true;
@@ -146,6 +148,12 @@ public class ClientHandler implements Runnable {
         return true;
     }
 
+    private boolean handleReconnect() throws IOException {
+        Server.playerQueue.reconnectPlayer(this);
+        sendMessage("RECONNECT_ACCEPTED");
+        return true;
+    }
+
     private Boolean handleMessage(String message) throws IOException, SQLException {
         String response;
         switch (message) {
@@ -153,6 +161,8 @@ public class ClientHandler implements Runnable {
                 return handleLogin();
             case "REGISTER":
                 return handleRegister();
+            case "RECONNECT_REQUEST":
+                return handleReconnect();
             case "AUTH":
                 response = "AUTH_ACKNOWLEDGE";
                 sendMessage(response);

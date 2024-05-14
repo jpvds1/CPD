@@ -30,6 +30,15 @@ public class GUI {
         return getUserChoice(4);
     }
 
+    public int reconnectMenu() {
+        System.out.println(
+            "Reconnect?:\n" +
+                    "1. Yes\n" +
+                    "2. No"  
+        );
+        return getUserChoice(2);
+    }
+
     private int getUserChoice(int maxChoice) {
         int choice;
         while (true) {

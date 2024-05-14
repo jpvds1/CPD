@@ -212,6 +212,15 @@ public class Client {
         waitingForGame();
     }
 
+    private void reconnectGame() throws IOException, InterruptedException {
+        send("RECONNECT_REQUEST");
+        String receivedMessage = receive();
+        if (receivedMessage != null && receivedMessage.equals("RECONNECT_ACCEPTED")) {
+            System.out.println("Reconnected");
+        }
+        waitingForGame();
+    }
+
     private void leaderboard() throws IOException {
         send("LEADERBOARD_REQUEST");
         String receivedMessage = receive();
@@ -238,22 +247,43 @@ public class Client {
         return true;
     }
 
-    private void connectionLoop() throws IOException, InterruptedException {
-        String receivedMessage;
-        while (true) {
-            /*
-            send("CLIENT_PING");
+    private boolean reconnect() throws IOException, InterruptedException {
+        int choice = gui.reconnectMenu();
+        switch(choice) {
+            case 1:
+                reconnectGame();
+                return true;
+            case 2:
+                return false;
+            default:
+                break;
+        }
+        return true;
+    }
 
-            receivedMessage = receive();
-            if (receivedMessage != null && !receivedMessage.equals("SERVER_PONG")) {
+    private void connectionLoop() throws IOException, InterruptedException {
+        String receivedMessage = receive();
+        while (true) {
+            if (receivedMessage != null && receivedMessage.equals("RECONNECT")) {
+                System.out.println("Reconnnect");
+                if(!reconnect()){
+                    if(!joinGame()){
+                        disconnect();
+                        break;
+                    }
+                }
+                Thread.sleep(1000);
+            } else if (receivedMessage != null && receivedMessage.equals("NO_RECONNECT")) {
+                System.out.println("Loop");
+                if (!joinGame()) {
+                    disconnect();
+                    break;
+                }
+                Thread.sleep(1000);
+            } else {
+                System.out.println("Unexpected Error.");
                 break;
             }
-            */
-            if (!joinGame()) {
-                disconnect();
-                break;
-            }
-            Thread.sleep(1000);
         }
     }
 
