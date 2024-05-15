@@ -132,8 +132,8 @@ public class Game implements Runnable{
             boardString = boardToString();
             turn = turnsLeft % 2;
 
-            clients.get(turn).sendMessage("Y" + boardString);
-            clients.get((turn + 1) % 2).sendMessage("N" + boardString);
+            clients.get(turn).sendMessage("Y" + boardString + turnsLeft);
+            clients.get((turn + 1) % 2).sendMessage("N" + boardString + turnsLeft);
 
             while (true) {
                 System.out.println("Player " + turn + "'s turn");

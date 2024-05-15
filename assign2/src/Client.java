@@ -176,6 +176,7 @@ public class Client {
     private void gameLoop() throws IOException, InterruptedException {
         String receivedMessage;
         String board;
+        int turnsleft;
         while (true) {
             receivedMessage = receive();
             System.out.println("Received message: " + receivedMessage);
@@ -184,21 +185,10 @@ public class Client {
                 break;
             }
 
-            board = receivedMessage.substring(1);
             if (receivedMessage.equals("INVALID_MOVE")) {
                 System.out.println("Invalid move. Please try again.");
                 send("MOVE_" + gui.getUserInput());
                 continue;
-            }
-
-            if (receivedMessage.startsWith("Y")) {
-                System.out.println("Your turn (col,row)");
-                gui.drawBoard(board);
-                System.out.println("Enter your move:");
-                send("MOVE_" + gui.getUserInput());
-            } else if (receivedMessage.startsWith("N")) {
-                System.out.println("Opponent's turn");
-                gui.drawBoard(board);
             } else if (receivedMessage.equals("WIN")) {
                 System.out.println("You win!");
                 break;
@@ -208,6 +198,22 @@ public class Client {
             } else if (receivedMessage.equals("DRAW")) {
                 System.out.println("It's a draw!");
                 break;
+            }
+
+            board = receivedMessage.substring(1, 10);
+            turnsleft = Integer.parseInt(receivedMessage.substring(10));
+
+            System.out.println("Board: " + board);
+            System.out.println("Turns left: " + turnsleft);
+
+            if (receivedMessage.startsWith("Y")) {
+                System.out.println("Your turn (col,row) (" + turnsleft + " turns left)");
+                gui.drawBoard(board);
+                System.out.println("Enter your move:");
+                send("MOVE_" + gui.getUserInput());
+            } else if (receivedMessage.startsWith("N")) {
+                System.out.println("Opponent's turn (" + turnsleft + " turns left)");
+                gui.drawBoard(board);
             }
         }
     }
