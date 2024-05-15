@@ -152,12 +152,18 @@ public class Game implements Runnable{
                 }
             }
 
-            
+
             if (checkWinCondition()) {
+                clients.get(turn).sendMessage("WIN");
+                clients.get((turn + 1) % 2).sendMessage("LOSE");
                 break;
             }
 
             turnsLeft--;
+        }
+
+        if (turnsLeft == 0) {
+            sendToAll("DRAW");
         }
     }
 
