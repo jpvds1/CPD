@@ -216,6 +216,21 @@ public class Client {
                 gui.drawBoard(board);
             }
         }
+
+        int choice = gui.playAgain();
+
+        switch (choice) {
+            case 1:
+                send("PLAY_AGAIN");
+                waitingForGame();
+                break;
+            case 2:
+                send("NO_PLAY_AGAIN");
+                break;
+            case 3:
+                disconnect();
+                break;
+        }
     }
 
     private void waitingForGame() throws IOException, InterruptedException {

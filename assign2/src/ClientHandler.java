@@ -202,6 +202,12 @@ public class ClientHandler {
             case "GAME_ACKNOWLEDGE":
                 gameMessages.add(message);
                 return true;
+            case "PLAY_AGAIN":
+                gameMessages.add(message);
+                return true;
+            case "NO_PLAY_AGAIN":
+                gameMessages.add(message);
+                return true;
             case "DISCONNECT":
                 disconnectClient();
                 return false;

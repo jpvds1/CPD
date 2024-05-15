@@ -95,7 +95,7 @@ public class Server {
                     if (playerQueue.isRankedMatchReady()) {
                         List<ClientHandler> rankedPlayers = playerQueue.getMatchPlayers(true);
                         System.out.println("Match found: " + rankedPlayers.get(0).getPlayer().getUsername() + " vs " + rankedPlayers.get(1).getPlayer().getUsername());
-                        Thread game = new Thread(new Game(2, rankedPlayers));
+                        Thread game = new Thread(new Game(2, rankedPlayers, true));
                         matches.add(game);
                         game.start();
                     }

@@ -11,10 +11,16 @@ public class Game implements Runnable{
     private int turnsLeft;
     private Queue<Pair<Integer, Boolean>> board;
     private List<Integer> boardList;
+    private boolean ranked;
 
     public Game(int players, List<ClientHandler> clients) {
+        this(players, clients, false);
+    }
+
+    public Game(int players, List<ClientHandler> clients, boolean ranked) {
         this.clients = clients;
         this.turnsLeft = 50;
+        this.ranked = ranked;
         this.board = new LinkedList<>();
         boardList = new ArrayList<>();
         for (int i = 0; i < 9; i++) {
@@ -116,6 +122,35 @@ public class Game implements Runnable{
         return false;
     }
 
+    private void askPlayAgain() {
+        List<Boolean> gotAnswer = new ArrayList<Boolean>();
+        String message;
+        for (ClientHandler client : clients) {
+            gotAnswer.add(false);
+        }
+        while (gotAnswer.contains(false)) {
+            try {
+                for (int i = 0; i < clients.size(); i++) {
+                    if (!gotAnswer.get(i) && !clients.get(i).gameMessagesEmpty()) {
+                        gotAnswer.set(i, true);
+
+                        message = clients.get(i).getGameMessage();
+                        if (message.equals("PLAY_AGAIN")) {
+                            Server.playerQueue.addPlayer(clients.get(i), this.ranked);
+                        } else if (message.equals("NO_PLAY_AGAIN")) {
+                            continue;
+                        } else {
+                            System.out.println("Invalid message: " + message);
+                        }
+                    }
+                }
+                Thread.sleep(100);
+            } catch (Exception e) {
+                e.printStackTrace();
+            }
+        }
+    }
+
     public void start() {
         System.out.println("Starting game with " + clients.size() + " players");
 
@@ -165,6 +200,8 @@ public class Game implements Runnable{
         if (turnsLeft == 0) {
             sendToAll("DRAW");
         }
+
+        askPlayAgain();
     }
 
     @Override

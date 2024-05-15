@@ -75,6 +75,11 @@ public class GUI {
         System.out.println(board.substring(6, 9));
     }
 
+    public int playAgain() {
+        System.out.println("Play again?\n1. Yes\n2. No\n3. Exit");
+        return getUserChoice(3);
+    }
+
     public void loginMenu() {
         System.out.println("Login\nEnter your username: ");
     }
