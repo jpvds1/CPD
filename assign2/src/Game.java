@@ -111,16 +111,23 @@ public class Game implements Runnable{
     }
 
     private boolean checkWinCondition() {
-        if (boardList.get(0) == boardList.get(1) && boardList.get(1) == boardList.get(2) && boardList.get(0) != 0) return true;
-        if (boardList.get(3) == boardList.get(4) && boardList.get(4) == boardList.get(5) && boardList.get(3) != 0) return true;
-        if (boardList.get(6) == boardList.get(7) && boardList.get(7) == boardList.get(8) && boardList.get(6) != 0) return true;
-        if (boardList.get(0) == boardList.get(3) && boardList.get(3) == boardList.get(6) && boardList.get(0) != 0) return true;
-        if (boardList.get(1) == boardList.get(4) && boardList.get(4) == boardList.get(7) && boardList.get(1) != 0) return true;
-        if (boardList.get(2) == boardList.get(5) && boardList.get(5) == boardList.get(8) && boardList.get(2) != 0) return true;
-        if (boardList.get(0) == boardList.get(4) && boardList.get(4) == boardList.get(8) && boardList.get(0) != 0) return true;
-        if (boardList.get(2) == boardList.get(4) && boardList.get(4) == boardList.get(6) && boardList.get(2) != 0) return true;
+        int[][] winConditions = {
+                {0, 1, 2}, {3, 4, 5}, {6, 7, 8}, // Horizontal
+                {0, 3, 6}, {1, 4, 7}, {2, 5, 8}, // Vertical
+                {0, 4, 8}, {2, 4, 6}             // Diagonal
+        };
+
+        for (int[] condition : winConditions) {
+            int firstCell = condition[0];
+            if (boardList.get(firstCell) != 0 &&
+                    boardList.get(firstCell) == boardList.get(condition[1]) &&
+                    boardList.get(firstCell) == boardList.get(condition[2])) {
+                return true;
+            }
+        }
         return false;
     }
+
 
     private void askPlayAgain() {
         List<Boolean> gotAnswer = new ArrayList<Boolean>();

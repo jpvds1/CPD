@@ -51,6 +51,7 @@ public class Client {
             socketChannel.close();
         }
         System.out.println("Disconnected from server");
+        System.exit(0);
     }
 
     private Boolean login() throws IOException {
