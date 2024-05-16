@@ -152,6 +152,10 @@ public class Client {
                 System.out.println("Reconnected.");
                 return true;
             }
+            else if(receivedMessage.equals("ALREADY_LOGGED")){
+                System.out.println("Selected user is already logged in");
+                return login();
+            }
         }
     }
 

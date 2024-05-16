@@ -84,6 +84,15 @@ public class ClientHandler {
             password = receiveMessage();
             if (password == null) return false;
 
+            //Check if user is already logged in
+            for(ClientHandler client: Server.players){
+                if(client.getPlayer().getUsername().equals(username)){
+                    response = "ALREADY_LOGGED";
+                    sendMessage(response);
+                    return true;
+                }
+            }
+
             if(Server.database.authenticate(username, password)) {
                 String token = Server.database.getToken(username);
                 response = "LOGIN_SUCCESS";
