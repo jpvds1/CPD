@@ -2,17 +2,20 @@ import java.io.IOException;
 import java.net.InetSocketAddress;
 import java.nio.ByteBuffer;
 import java.nio.channels.SocketChannel;
+import java.util.LinkedList;
+import java.util.Queue;
 import java.util.Scanner;
 
 public class Client {
     private String serverAddress;
     private int serverPort;
     private SocketChannel socketChannel;
-
+    private Queue<String> messages;
     private GUI gui;
     public Client(String serverAddress, int serverPort) {
         this.serverAddress = serverAddress;
         this.serverPort = serverPort;
+        this.messages = new LinkedList<>();
         this.gui = new GUI();
     }
 
@@ -30,7 +33,23 @@ public class Client {
         System.out.println("Sent message to server: " + message);
     }
 
-    private String receive() throws IOException {
+    private boolean handleMessageCases(String message) throws IOException {
+        String response = "";
+        switch (message) {
+            case "TIMED_OUT":
+                System.out.println("Disconnected by server");
+                this.disconnect();
+                return true;
+            case "SERVER_PING":
+                response = "CLIENT_PONG";
+                this.send(response);
+                return true;
+            default:
+                return false;
+        }
+    }
+
+    private String receiveMessage() throws IOException {
         ByteBuffer buffer = ByteBuffer.allocate(1024);
         int bytesRead = socketChannel.read(buffer);
         if (bytesRead == -1) {
@@ -42,7 +61,38 @@ public class Client {
         buffer.get(bytes);
         String message = new String(bytes);
         System.out.println("Received message from server: " + message);
+        if (handleMessageCases(message)) {
+            return null;
+        }
         return message;
+    }
+    private String receive() throws IOException {
+        while (messages.isEmpty()) {
+            try {
+                Thread.sleep(100);
+            } catch (InterruptedException e) {
+                System.out.println("Error: " + e.getMessage());
+            }
+        }
+        return messages.poll();
+    }
+
+    private void receiveThread() {
+        Thread receiveThread = new Thread(() -> {
+            while (true) {
+                try {
+                    String message = receiveMessage();
+                    if (message == null) {
+                        continue;
+                    }
+                    messages.add(message);
+                } catch (IOException e) {
+                    System.out.println("Error: " + e.getMessage());
+                    break;
+                }
+            }
+        });
+        receiveThread.start();
     }
 
     private void disconnect() throws IOException {
@@ -353,6 +403,8 @@ public class Client {
         try {
             Client client = new Client(serverAddress, serverPort);
             client.connect();
+
+            client.receiveThread();
 
             if (client.authenticate()) {
                 client.connectionLoop();
