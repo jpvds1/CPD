@@ -83,20 +83,22 @@ public class PlayerQueue {
     }
 
     public synchronized boolean isRankedMatchReady() {
-        int rankPlayer1 = rankedQueue.get(0).getPlayer().getRank();
-        Long playerTime1 = joinTime.get(rankedQueue.get(0));
-        Long timeDiff = System.currentTimeMillis() - playerTime1;
-        ListIterator<ClientHandler> iterator = rankedQueue.listIterator();
-        int i = 1;
-        while (iterator.hasNext()) {
-            if(i == 1){
-                i++;
-                continue;
-            }
-            ClientHandler currentClient = iterator.next();
-            long relaxation = timeDiff / 1000;
-            if (Math.abs(currentClient.getPlayer().getRank() - rankPlayer1) <= relaxation){
-                return true;
+        if(rankedQueue.size() >= 2){
+            int rankPlayer1 = rankedQueue.get(0).getPlayer().getRank();
+            Long playerTime1 = joinTime.get(rankedQueue.get(0));
+            Long timeDiff = System.currentTimeMillis() - playerTime1;
+            ListIterator<ClientHandler> iterator = rankedQueue.listIterator();
+            int i = 1;
+            while (iterator.hasNext()) {
+                if(i == 1){
+                    i++;
+                    continue;
+                }
+                ClientHandler currentClient = iterator.next();
+                long relaxation = timeDiff / 1000;
+                if (Math.abs(currentClient.getPlayer().getRank() - rankPlayer1) <= relaxation){
+                    return true;
+                }
             }
         }
         return false;
@@ -110,12 +112,7 @@ public class PlayerQueue {
             joinTime.remove(player1);
             Long timeDiff = System.currentTimeMillis() - playerTime1;
             ListIterator<ClientHandler> iterator = rankedQueue.listIterator();
-            int i = 1;
             while (iterator.hasNext()) {
-                if(i == 1){
-                    i++;
-                    continue;
-                }
                 ClientHandler currentClient = iterator.next();
                 long relaxation = timeDiff / 3000;
                 if (Math.abs(currentClient.getPlayer().getRank() - rankPlayer1) <= relaxation){
