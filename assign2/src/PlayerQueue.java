@@ -21,9 +21,9 @@ public class PlayerQueue {
         timer.scheduleAtFixedRate(new TimerTask() {
             @Override
             public void run() {
-                removeInactivePlayers();
+                signalMatchChecker();
             }
-        }, 60000, 60000);
+        }, 1000, 1000);
     }
 
     public synchronized void addPlayer(ClientHandler client, boolean isRanked) {
@@ -38,6 +38,15 @@ public class PlayerQueue {
             if (rankedQueue.size() >= 2 || casualQueue.size() >= 2) {
                 queueCondition.signalAll();
             }
+        } finally {
+            queueLock.unlock();
+        }
+    }
+
+    private void signalMatchChecker() {
+        queueLock.lock();
+        try {
+            queueCondition.signalAll();
         } finally {
             queueLock.unlock();
         }
@@ -60,57 +69,41 @@ public class PlayerQueue {
         }
     }
 
-    private synchronized void removeInactivePlayers() {
-        long currentTime = System.currentTimeMillis();
-        removeInactivePlayersFromQueue(casualQueue, currentTime);
-        removeInactivePlayersFromQueue(rankedQueue, currentTime);
-    }
-
-    private void removeInactivePlayersFromQueue(LinkedList<ClientHandler> queue, long currentTime) {
-        Iterator<ClientHandler> iterator = queue.iterator();
-        while (iterator.hasNext()) {
-            ClientHandler client = iterator.next();
-            if (currentTime - lastActiveTime.getOrDefault(client.getPlayer().getToken(), 0L) > TIMEOUT) {
-                iterator.remove();
-                lastActiveTime.remove(client.getPlayer().getToken());
-                System.out.println("Removed inactive player: " + client.getPlayer().getUsername());
-            }
-        }
-    }
-
     public synchronized List<ClientHandler> getMatchPlayers(boolean isRanked) {
+        List<ClientHandler> players = new ArrayList<>();
         if (isRanked) {
             if(rankedQueue.size() >=2 ){
-                ListIterator<ClientHandler> iterator = rankedQueue.listIterator();
-                while(iterator.hasNext()){
-                    ClientHandler currentClient = iterator.next();
-                    int rankPlayer = currentClient.getPlayer().getRank();
-                    Long playerTime = joinTime.get(currentClient);
-                    Long timeDiff = System.currentTimeMillis() - playerTime;
-                    long relaxation = timeDiff / 1000;
-
-                    ListIterator<ClientHandler> iterator2 = rankedQueue.listIterator();
-                    while(iterator2.hasNext()){
-                        ClientHandler currentClient1 = iterator.next();
-                        if(currentClient.equals(currentClient1)){
-                            continue;
-                        }
-                        if (Math.abs(currentClient1.getPlayer().getRank() - rankPlayer) <= relaxation){
-                            iterator.remove();
-                            iterator2.remove();
-                            return List.of(currentClient, currentClient1);
+                boolean matchFound = false;
+                ClientHandler player1;
+                ClientHandler player2;
+                long timeDiff;
+                long currTime = System.currentTimeMillis();
+                long relaxation;
+                for (int i = 0; i < rankedQueue.size()-1; i++) {
+                    player1 = rankedQueue.get(i);
+                    timeDiff = currTime - joinTime.get(player1);
+                    relaxation = timeDiff / 1000;
+                    for (int j = i+1; j < rankedQueue.size(); j++) {
+                        player2 = rankedQueue.get(j);
+                        if (Math.abs(player1.getPlayer().getRank() - player2.getPlayer().getRank()) <= relaxation) {
+                            rankedQueue.remove(player1);
+                            rankedQueue.remove(player2);
+                            players.add(player1);
+                            players.add(player2);
+                            matchFound = true;
+                            break;
                         }
                     }
+                    if (matchFound) break;
                 }
             }
-            return List.of();
         } else {
             if(casualQueue.size() >= 2){
-                return List.of(casualQueue.poll(), casualQueue.poll());
-            } else {
-                return List.of();
+                players.add(casualQueue.poll());
+                players.add(casualQueue.poll());
             }
         }
+        return players;
     }
 
     public Condition getQueueCondition() {

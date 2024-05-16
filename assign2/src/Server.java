@@ -80,10 +80,9 @@ public class Server {
             while (true) {
                 queueLock.lock();
                 try {
-                    
-                    while (playerQueue.getMatchPlayers(true).isEmpty() && playerQueue.getMatchPlayers(false).isEmpty()) {
-                        playerQueue.getQueueCondition().await();
-                    }
+
+
+                    playerQueue.getQueueCondition().await();
 
                     List<ClientHandler> casualPlayers = playerQueue.getMatchPlayers(false);
                     if (!casualPlayers.isEmpty()) {

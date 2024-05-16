@@ -3,5 +3,5 @@ user2,password2,500,token2
 user3,password3,100,token3
 user4,password4,350,token4
 user5,password5,700,token5
-1,1,1,tok1
-2,2,2,tok2
+1,1,100,tok1
+2,2,130,tok2
