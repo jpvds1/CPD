@@ -4,6 +4,7 @@ import java.nio.channels.SocketChannel;
 import java.sql.SQLException;
 import java.util.LinkedList;
 import java.util.Queue;
+import java.util.List;
 
 public class ClientHandler {
     private final SocketChannel clientSocket;
@@ -152,6 +153,7 @@ public class ClientHandler {
         Server.database.register(username, password, token);
         response = "REGISTER_SUCCESS";
         sendMessage(response);
+        sendMessage(token);
 
         this.player = new Player(username, 100, token, clientSocket);
 
@@ -166,6 +168,32 @@ public class ClientHandler {
     private boolean handleReconnect() throws IOException {
         Server.playerQueue.reconnectPlayer(this);
         sendMessage("RECONNECT_ACCEPTED");
+        return true;
+    }
+
+    private boolean handleToken() throws IOException {
+        String response;
+        response = "TOKEN_ACKNOWLEDGE";
+        sendMessage(response);
+
+        String receivedMessage = receiveMessage();
+
+        if(receivedMessage == null){
+            return false;
+        }
+
+        if(Server.database.tokenExists(receivedMessage)){
+            List<String> userData = Server.database.getDatafromToken(receivedMessage);
+            
+            this.player = new Player(userData.get(0), Server.database.getRank(userData.get(0)), userData.get(1), clientSocket);
+            Server.players.add(this);
+
+            response = "TOKEN_SUCCESSFULL";
+            sendMessage(response);
+            response = "NO_RECONNECT";
+            sendMessage(response);
+            return true;
+        }
         return true;
     }
 
@@ -188,6 +216,8 @@ public class ClientHandler {
                 return handleLogin();
             case "REGISTER":
                 return handleRegister();
+            case "TOKEN":
+                return handleToken();
             case "RECONNECT_REQUEST":
                 return handleReconnect();
             case "AUTH":

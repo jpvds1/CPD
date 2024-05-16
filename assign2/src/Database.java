@@ -40,6 +40,20 @@ public class Database {
         return false;
     }
 
+    public boolean tokenExists(String token){
+        for (userData row : data){
+            if(row.getToken().equals(token)) return true;
+        }
+        return false;
+    }
+
+    public List<String> getDatafromToken(String token){
+        for (userData row : data){
+            if(row.getToken().equals(token)) return List.of(row.getUsername(), row.getPassword());
+        }
+        return List.of();
+    }
+
     public boolean authenticate(String username, String password) {
         for (userData row : data) {
             if (row.getUsername().equals(username) && row.getPassword().equals(password)) {

@@ -2,9 +2,15 @@ import java.io.IOException;
 import java.net.InetSocketAddress;
 import java.nio.ByteBuffer;
 import java.nio.channels.SocketChannel;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
 import java.util.LinkedList;
 import java.util.Queue;
 import java.util.Scanner;
+import java.io.BufferedReader;
+import java.io.FileReader;
 
 public class Client {
     private String serverAddress;
@@ -17,6 +23,15 @@ public class Client {
         this.serverPort = serverPort;
         this.messages = new LinkedList<>();
         this.gui = new GUI();
+    }
+
+    private String loadFromFile(String filename) {
+        try (BufferedReader br = new BufferedReader(new FileReader(filename))) {
+            return br.readLine();
+        } catch (IOException e) {
+            System.err.println("Error reading file: " + e.getMessage());
+            return "";
+        }
     }
 
     private void connect() throws IOException {
@@ -200,12 +215,43 @@ public class Client {
 
             if (receivedMessage.equals("REGISTER_SUCCESS")) {
                 System.out.println("Registration successful.");
+                receivedMessage = receive();
+
+                Path filePath = Paths.get("token.txt");
+                try {
+                    // Create the file and write the content to it
+                    Files.write(filePath, receivedMessage.getBytes(StandardCharsets.UTF_8));
+                    System.out.println("Token file created successfully.");
+                } catch (IOException e) {
+                    // Handle any exceptions (e.g., if an I/O error occurs)
+                    System.err.println("An error occurred: " + e.getMessage());
+                }
                 return true;
             } else {
                 System.out.println("Unexpected Error.");
                 return false;
             }
         }
+    }
+
+    private Boolean tokenLogin() throws IOException {
+        send("TOKEN");
+        String receivedMessage = receive();
+        if(receivedMessage == null || !receivedMessage.equals("TOKEN_ACKNOWLEDGE")){
+            System.out.println("Token Failed");
+            return false;
+        }
+
+        String token = loadFromFile("token.txt");
+        send(token);
+
+        receivedMessage = receive();
+        if(receivedMessage == null || !receivedMessage.equals("TOKEN_SUCCESSFULL")){
+            System.out.println("Token failed");
+            return false;
+        }
+
+        return true;
     }
 
     private Boolean authenticate() throws IOException {
@@ -215,6 +261,11 @@ public class Client {
             System.out.println("Authentication failed");
             return false;
         }
+        String token = loadFromFile("token.txt");
+        if(!token.isEmpty()){
+            if(tokenLogin()) return true;
+        }
+
         int choice = gui.startMenu();
         switch (choice) {
             case 1:
