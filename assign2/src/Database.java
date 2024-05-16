@@ -1,6 +1,4 @@
-import java.io.BufferedReader;
-import java.io.FileReader;
-import java.io.IOException;
+import java.io.*;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -76,6 +74,16 @@ public class Database {
         return null;
     }
 
+    public void save(String filename) {
+        try (BufferedWriter writer = new BufferedWriter(new FileWriter(filename))) {
+            for (userData row : data) {
+                writer.write(row.getUsername() + "," + row.getPassword() + "," + row.getRank() + "," + row.getToken());
+                writer.newLine();
+            }
+        } catch (IOException e) {
+            System.err.println("Error writing to file: " + e.getMessage());
+        }
+    }
     public int getRank(String username) {
         for (userData row : data) {
             if (row.getUsername().equals(username)) {

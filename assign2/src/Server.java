@@ -25,7 +25,7 @@ public class Server {
 
     public Server(int port) {
         this.port = port;
-        database = new Database("../database/data.txt");
+        database = new Database("../database/data.csv");
         players = new LinkedList<>();
         this.queueLock = new ReentrantLock();
         playerQueue = new PlayerQueue(queueLock);
@@ -33,6 +33,7 @@ public class Server {
     }
 
     private void start() {
+        Runtime.getRuntime().addShutdownHook(new Thread(this::stop));
         try {
             serverSocket = ServerSocketChannel.open();
             serverSocket.bind(new InetSocketAddress(port));
@@ -113,6 +114,8 @@ public class Server {
     }
 
     private void stop() {
+        database.save("../database/data.csv");
+        System.out.println("Server stopped");
         try {
             serverSocket.close();
         } catch (IOException e) {
