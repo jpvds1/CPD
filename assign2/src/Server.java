@@ -81,19 +81,20 @@ public class Server {
                 queueLock.lock();
                 try {
                     
-                    while (!playerQueue.isCasualMatchReady() && !playerQueue.isRankedMatchReady()) {
+                    while (playerQueue.getMatchPlayers(true).isEmpty() && playerQueue.getMatchPlayers(false).isEmpty()) {
                         playerQueue.getQueueCondition().await();
                     }
 
-                    if (playerQueue.isCasualMatchReady()) {
-                        List<ClientHandler> casualPlayers = playerQueue.getMatchPlayers(false);
+                    List<ClientHandler> casualPlayers = playerQueue.getMatchPlayers(false);
+                    if (!casualPlayers.isEmpty()) {
                         System.out.println("Match found: " + casualPlayers.get(0).getPlayer().getUsername() + " vs " + casualPlayers.get(1).getPlayer().getUsername());
                         Thread game = new Thread(new Game(2, casualPlayers));
                         matches.add(game);
                         game.start();
                     }
-                    if (playerQueue.isRankedMatchReady()) {
-                        List<ClientHandler> rankedPlayers = playerQueue.getMatchPlayers(true);
+
+                    List<ClientHandler> rankedPlayers = playerQueue.getMatchPlayers(true);
+                    if (!rankedPlayers.isEmpty()) {
                         System.out.println("Match found: " + rankedPlayers.get(0).getPlayer().getUsername() + " vs " + rankedPlayers.get(1).getPlayer().getUsername());
                         Thread game = new Thread(new Game(2, rankedPlayers, true));
                         matches.add(game);
