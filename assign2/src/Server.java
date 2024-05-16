@@ -21,12 +21,12 @@ public class Server {
     public static PlayerQueue playerQueue;
     public static List<ClientHandler> players;
     private final ReentrantLock queueLock;
-    private List<Thread> matches;
+    private static List<Pair<Thread, Game>> matches;
 
     public Server(int port) {
         this.port = port;
         database = new Database("../database/data.txt");
-        this.players = new LinkedList<>();
+        players = new LinkedList<>();
         this.queueLock = new ReentrantLock();
         playerQueue = new PlayerQueue(queueLock);
         matches = new LinkedList<>();
@@ -41,7 +41,6 @@ public class Server {
             System.out.println("Server error: " + e.getMessage());
         }
     }
-
     private void run() {
         Thread connectThread = new Thread(() -> {
             while (true) {
@@ -87,17 +86,19 @@ public class Server {
                     List<ClientHandler> casualPlayers = playerQueue.getMatchPlayers(false);
                     if (!casualPlayers.isEmpty()) {
                         System.out.println("Match found: " + casualPlayers.get(0).getPlayer().getUsername() + " vs " + casualPlayers.get(1).getPlayer().getUsername());
-                        Thread game = new Thread(new Game(2, casualPlayers));
-                        matches.add(game);
-                        game.start();
+                        Game game = new Game(2, casualPlayers);
+                        Thread gameThread = new Thread(game);
+                        matches.add(new Pair<>(gameThread, game));
+                        gameThread.start();
                     }
 
                     List<ClientHandler> rankedPlayers = playerQueue.getMatchPlayers(true);
                     if (!rankedPlayers.isEmpty()) {
                         System.out.println("Match found: " + rankedPlayers.get(0).getPlayer().getUsername() + " vs " + rankedPlayers.get(1).getPlayer().getUsername());
-                        Thread game = new Thread(new Game(2, rankedPlayers, true));
-                        matches.add(game);
-                        game.start();
+                        Game game = new Game(2, rankedPlayers, true);
+                        Thread gameThread = new Thread(game);
+                        matches.add(new Pair<>(gameThread, game));
+                        gameThread.start();
                     }
                 } catch (InterruptedException e) {
                     System.out.println("Server error: " + e.getMessage());

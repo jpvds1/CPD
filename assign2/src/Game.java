@@ -4,7 +4,7 @@ import java.nio.ByteBuffer;
 import java.nio.channels.SocketChannel;
 import java.util.*;
 
-public class Game implements Runnable{
+public class Game extends Thread {
     private static final int COLUMN_SIZE = 3;
     private static final int ROW_SIZE = 3;
     private List<ClientHandler> clients;
@@ -213,29 +213,8 @@ public class Game implements Runnable{
 
     @Override
     public void run() {
+        if (!Thread.currentThread().isInterrupted()) {
         start();
-    }
-}
-
-class Pair<T, U> {
-    private final T first;
-    private final U second;
-
-    public Pair(T first, U second) {
-        this.first = first;
-        this.second = second;
-    }
-
-    public T getFirst() {
-        return first;
-    }
-
-    public U getSecond() {
-        return second;
-    }
-
-    @Override
-    public String toString() {
-        return "(" + first + ", " + second + ")";
+        }
     }
 }
