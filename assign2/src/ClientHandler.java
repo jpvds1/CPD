@@ -159,9 +159,6 @@ public class ClientHandler {
 
         Server.players.add(this);
 
-        response = "NO_RECONNECT";
-        sendMessage(response);
-
         return true;
     }
 
@@ -177,14 +174,17 @@ public class ClientHandler {
         sendMessage(response);
 
         String receivedMessage = receiveMessage();
+        System.out.println("Received token: " + receivedMessage);
 
         if(receivedMessage == null){
             return false;
         }
 
+        System.out.println("Checking token");
+
         if(Server.database.tokenExists(receivedMessage)){
             List<String> userData = Server.database.getDatafromToken(receivedMessage);
-            
+
             this.player = new Player(userData.get(0), Server.database.getRank(userData.get(0)), userData.get(1), clientSocket);
             Server.players.add(this);
 
@@ -193,8 +193,11 @@ public class ClientHandler {
             response = "NO_RECONNECT";
             sendMessage(response);
             return true;
+        } else {
+            response = "TOKEN_INVALID";
+            sendMessage(response);
+            return true;
         }
-        return true;
     }
 
     public boolean gameMessagesEmpty() {
@@ -212,6 +215,8 @@ public class ClientHandler {
             return true;
         }
         switch (message) {
+            case "NO_TOKEN":
+                return true;
             case "LOGIN":
                 return handleLogin();
             case "REGISTER":

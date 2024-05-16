@@ -29,6 +29,7 @@ public class Game extends Thread {
     }
 
     private void sendToAll(String message) {
+        System.out.println("Sending message to all players: " + message);
         for (ClientHandler client : clients) {
             client.sendMessage(message);
         }

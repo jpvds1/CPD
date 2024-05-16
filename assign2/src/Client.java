@@ -235,6 +235,13 @@ public class Client {
     }
 
     private Boolean tokenLogin() throws IOException {
+
+        String token = loadFromFile("token.txt");
+        if(token.isEmpty()){
+            send("NO_TOKEN");
+            return false;
+        }
+
         send("TOKEN");
         String receivedMessage = receive();
         if(receivedMessage == null || !receivedMessage.equals("TOKEN_ACKNOWLEDGE")){
@@ -242,16 +249,24 @@ public class Client {
             return false;
         }
 
-        String token = loadFromFile("token.txt");
         send(token);
 
         receivedMessage = receive();
-        if(receivedMessage == null || !receivedMessage.equals("TOKEN_SUCCESSFULL")){
+        if (receivedMessage == null) {
+            System.out.println("Unexpected Error.");
+            return false;
+        }
+        if(receivedMessage.equals("TOKEN_INVALID")){
             System.out.println("Token failed");
             return false;
         }
+        if(receivedMessage.equals("TOKEN_SUCCESSFULL")){
+            System.out.println("Token successful");
+            return true;
+        }
 
-        return true;
+        System.out.println("Unexpected Error.");
+        return false;
     }
 
     private Boolean authenticate() throws IOException {
@@ -261,10 +276,8 @@ public class Client {
             System.out.println("Authentication failed");
             return false;
         }
-        String token = loadFromFile("token.txt");
-        if(!token.isEmpty()){
-            if(tokenLogin()) return true;
-        }
+
+        if(tokenLogin()) return true;
 
         int choice = gui.startMenu();
         switch (choice) {
@@ -283,6 +296,9 @@ public class Client {
         String receivedMessage;
         String board;
         int turnsleft;
+
+        System.out.println("GameMessages: " + messages);
+
         while (true) {
             receivedMessage = receive();
             System.out.println("Received message: " + receivedMessage);
@@ -340,15 +356,21 @@ public class Client {
     }
 
     private void waitingForGame() throws IOException, InterruptedException {
-        String receivedMessage = receive();
-        if (receivedMessage != null && receivedMessage.equals("GAME_FOUND")) {
-            System.out.println("Game found");
+        String receivedMessage;
+        while (true) {
+            receivedMessage = receive();
+            if (receivedMessage == null) {
+                System.out.println("Unexpected Error.");
+                return;
+            }
+            if (receivedMessage.equals("GAME_FOUND")) {
+                System.out.println("Game found");
+                send("GAME_ACKNOWLEDGE");
+                gameLoop();
+                break;
+            }
         }
-        send("GAME_ACKNOWLEDGE");
-        gameLoop();
     }
-
-
     private void casualGame() throws IOException, InterruptedException {
         System.out.println("Casual game queue");
         send("CASUAL_REQUEST");
@@ -358,7 +380,6 @@ public class Client {
         }
         waitingForGame();
     }
-
     private void rankedGame() throws IOException, InterruptedException {
         send("RANKED_REQUEST");
         String receivedMessage = receive();
@@ -367,16 +388,6 @@ public class Client {
         }
         waitingForGame();
     }
-
-    private void reconnectGame() throws IOException, InterruptedException {
-        send("RECONNECT_REQUEST");
-        String receivedMessage = receive();
-        if (receivedMessage != null && receivedMessage.equals("RECONNECT_ACCEPTED")) {
-            System.out.println("Reconnected");
-        }
-        waitingForGame();
-    }
-
     private void leaderboard() throws IOException {
         send("LEADERBOARD_REQUEST");
         String receivedMessage = receive();
@@ -403,46 +414,6 @@ public class Client {
         return true;
     }
 
-    private boolean reconnect() throws IOException, InterruptedException {
-        int choice = gui.reconnectMenu();
-        switch(choice) {
-            case 1:
-                reconnectGame();
-                return true;
-            case 2:
-                return false;
-            default:
-                break;
-        }
-        return true;
-    }
-
-    private void connectionLoop() throws IOException, InterruptedException {
-        String receivedMessage = receive();
-        while (true) {
-            if (receivedMessage != null && receivedMessage.equals("RECONNECT")) {
-                System.out.println("Reconnnect");
-                if(!reconnect()){
-                    if(!joinGame()){
-                        disconnect();
-                        break;
-                    }
-                }
-                Thread.sleep(1000);
-            } else if (receivedMessage != null && receivedMessage.equals("NO_RECONNECT")) {
-                System.out.println("Loop");
-                if (!joinGame()) {
-                    disconnect();
-                    break;
-                }
-                Thread.sleep(1000);
-            } else {
-                System.out.println("Unexpected Error.");
-                break;
-            }
-        }
-    }
-
     public static void main(String[] args) {
         String  serverAddress;
         int serverPort;
@@ -462,9 +433,7 @@ public class Client {
             client.receiveThread();
 
             if (client.authenticate()) {
-                client.connectionLoop();
-            } else {
-                client.disconnect();
+                client.joinGame();
             }
 
             client.disconnect();
