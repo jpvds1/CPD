@@ -169,7 +169,7 @@ public class ClientHandler {
     }
 
     private void terminateSocket() throws IOException {
-        clientSocket.close();
+        this.clientSocket.close();
     }
 
     private boolean handleToken() throws IOException {
@@ -198,16 +198,23 @@ public class ClientHandler {
                 this.gameMessages = client.gameMessages;
                 client.sendMessage("TERMINATE");
                 client.terminateSocket();
+                Server.playerQueue.replaceClient(client, this);
 
-                response = "RECONNECT";
+                if (Server.playerQueue.isPlayerInQueue(token)) {
+                    response = "RECONNECT_QUEUE";
+                } else {
+                    response = "RECONNECT";
+                }
+
+                System.out.println(this.clientSocket);
+                System.out.println(client.clientSocket);
+
                 sendMessage(response);
 
                 System.out.println(Thread.currentThread().getName());
                 return true;
             }
         }
-
-        System.out.println("Token not found");
 
         if (Server.database.tokenExists(token)) {
             List<String> userData = Server.database.getDatafromToken(token);
@@ -218,7 +225,7 @@ public class ClientHandler {
 
             response = "TOKEN_SUCCESSFULL";
             sendMessage(response);
-            response = "NO_RECONNECT";
+            response = "RECONNECT";
             sendMessage(response);
             return true;
         } else {

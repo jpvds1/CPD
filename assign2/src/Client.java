@@ -18,11 +18,14 @@ public class Client {
     private SocketChannel socketChannel;
     private Queue<String> messages;
     private GUI gui;
+    private boolean alreadyQueued;
+
     public Client(String serverAddress, int serverPort) {
         this.serverAddress = serverAddress;
         this.serverPort = serverPort;
         this.messages = new LinkedList<>();
         this.gui = new GUI();
+        this.alreadyQueued = false;
     }
 
     private String loadFromFile(String filename) {
@@ -53,7 +56,7 @@ public class Client {
         switch (message) {
             case "TERMINATE":
                 System.out.println("Server terminated connection");
-                this.disconnect();
+                this.socketChannel.close();
                 System.exit(0);
             case "TIMED_OUT":
                 System.out.println("Disconnected by server");
@@ -167,10 +170,6 @@ public class Client {
                 System.out.println("Login successful.");
                 return true;
             }
-            else if(receivedMessage.equals("RECONNECT")){
-                System.out.println("Reconnected.");
-                return true;
-            }
             else if(receivedMessage.equals("ALREADY_LOGGED")){
                 System.out.println("Selected user is already logged in");
                 return login();
@@ -238,6 +237,22 @@ public class Client {
         }
     }
 
+    private boolean check_reconnect() throws IOException {
+        String message = receive();
+        switch (message) {
+            case "RECONNECT":
+                this.alreadyQueued = false;
+                break;
+            case "RECONNECT_QUEUE":
+                this.alreadyQueued = true;
+                break;
+            default:
+                System.out.println("Unexpected Error.");
+                return false;
+        }
+        return true;
+    }
+
     private Boolean tokenLogin() throws IOException {
 
         String token = loadFromFile("token.txt");
@@ -281,7 +296,10 @@ public class Client {
             return false;
         }
 
-        if(tokenLogin()) return true;
+        if(tokenLogin()) {
+            check_reconnect();
+            return true;
+        };
 
         int choice = gui.startMenu();
         switch (choice) {
@@ -362,6 +380,7 @@ public class Client {
     private void waitingForGame() throws IOException, InterruptedException {
         String receivedMessage;
         while (true) {
+
             receivedMessage = receive();
             if (receivedMessage == null) {
                 System.out.println("Unexpected Error.");
@@ -437,7 +456,11 @@ public class Client {
             client.receiveThread();
 
             if (client.authenticate()) {
-                client.joinGame();
+                if (client.alreadyQueued) {
+                    client.waitingForGame();
+                } else {
+                    client.joinGame();
+                }
             }
 
             client.disconnect();
