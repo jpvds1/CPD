@@ -66,11 +66,11 @@ public class ClientHandler {
         response = "USERNAME_REQUEST";
         clientSocket.write(ByteBuffer.wrap(response.getBytes()));
 
-        while(true) {
+        while (true) {
             username = receiveMessage();
             if (username == null) return false;
 
-            if(Server.database.usernameExists(username)) {
+            if (Server.database.usernameExists(username)) {
                 response = "PASSWORD_REQUEST";
                 sendMessage(response);
                 break;
@@ -81,23 +81,23 @@ public class ClientHandler {
         }
 
         boolean reconnected = false;
-        while(true) {
+        while (true) {
             password = receiveMessage();
             if (password == null) return false;
 
             //Check if user is already logged in
-            for(ClientHandler client: Server.players){
-                if(client.getPlayer().getUsername().equals(username)){
+            for (ClientHandler client : Server.players) {
+                if (client.getPlayer().getUsername().equals(username)) {
                     response = "ALREADY_LOGGED";
                     sendMessage(response);
                     return true;
                 }
             }
 
-            if(Server.database.authenticate(username, password)) {
+            if (Server.database.authenticate(username, password)) {
                 String token = Server.database.getToken(username);
                 response = "LOGIN_SUCCESS";
-                if(Server.playerQueue.isPlayerInQueue(token)){
+                if (Server.playerQueue.isPlayerInQueue(token)) {
                     reconnected = true;
                 }
                 sendMessage(response);
@@ -132,11 +132,11 @@ public class ClientHandler {
         response = "USERNAME_REQUEST";
         sendMessage(response);
 
-        while(true) {
+        while (true) {
             username = receiveMessage();
             if (username == null) return false;
 
-            if(Server.database.usernameExists(username)) {
+            if (Server.database.usernameExists(username)) {
                 response = "USERNAME_INVALID";
                 sendMessage(response);
             } else {
@@ -168,6 +168,10 @@ public class ClientHandler {
         return true;
     }
 
+    private void terminateSocket() throws IOException {
+        clientSocket.close();
+    }
+
     private boolean handleToken() throws IOException {
         String response;
         response = "TOKEN_ACKNOWLEDGE";
@@ -176,16 +180,40 @@ public class ClientHandler {
         String receivedMessage = receiveMessage();
         System.out.println("Received token: " + receivedMessage);
 
-        if(receivedMessage == null){
+        if (receivedMessage == null) {
             return false;
         }
 
+        String token = receivedMessage;
+
         System.out.println("Checking token");
 
-        if(Server.database.tokenExists(receivedMessage)){
-            List<String> userData = Server.database.getDatafromToken(receivedMessage);
+        for (int i = 0; i < Server.players.size(); i++) {
+            ClientHandler client = Server.players.get(i);
+            if (client.getPlayer().getToken().equals(token)) {
+                response = "TOKEN_SUCCESSFULL";
+                sendMessage(response);
 
-            this.player = new Player(userData.get(0), Server.database.getRank(userData.get(0)), userData.get(1), clientSocket);
+                this.player = client.getPlayer();
+                this.gameMessages = client.gameMessages;
+                client.sendMessage("TERMINATE");
+                client.terminateSocket();
+
+                response = "RECONNECT";
+                sendMessage(response);
+
+                System.out.println(Thread.currentThread().getName());
+                return true;
+            }
+        }
+
+        System.out.println("Token not found");
+
+        if (Server.database.tokenExists(token)) {
+            List<String> userData = Server.database.getDatafromToken(token);
+
+            this.player = new Player(userData.get(0), Server.database.getRank(userData.get(0)), token, clientSocket);
+            System.out.println("Player created: " + this.player.getUsername() + " " + this.player.getRank() + " " + this.player.getToken());
             Server.players.add(this);
 
             response = "TOKEN_SUCCESSFULL";
@@ -210,6 +238,9 @@ public class ClientHandler {
 
     public Boolean handleMessage(String message) throws IOException, SQLException {
         String response;
+        if (message == null) {
+            return false;
+        }
         if (message.startsWith("MOVE_")) {
             gameMessages.add(message);
             return true;

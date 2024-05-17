@@ -51,6 +51,10 @@ public class Client {
     private boolean handleMessageCases(String message) throws IOException {
         String response = "";
         switch (message) {
+            case "TERMINATE":
+                System.out.println("Server terminated connection");
+                this.disconnect();
+                System.exit(0);
             case "TIMED_OUT":
                 System.out.println("Disconnected by server");
                 this.disconnect();
