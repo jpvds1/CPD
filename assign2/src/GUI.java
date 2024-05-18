@@ -64,9 +64,20 @@ public class GUI {
     }
 
     public void drawBoard(String board) {
-        for (int i = 0; i < board.length(); i += 3) {
-            System.out.println(board.substring(i, i + 3));
+        System.out.println();
+        for (int i = 0; i < 3; i++) {
+            for (int j = 0; j < 3; j++) {
+                System.out.print(getCharFromInt(Character.getNumericValue(board.charAt(i * 3 + j))));
+                if (j < 2) {
+                    System.out.print(" | ");
+                }
+            }
+            if (i < 2) {
+                System.out.println("\n---------");
+            }
         }
+        System.out.println();
+        System.out.println();
     }
 
     public void displayLeaderboard(String leaderboard) {
@@ -80,5 +91,18 @@ public class GUI {
 
     public void displayRank(String rank) {
         System.out.println("New rank: " + rank);
+    }
+
+    // Utility methods
+
+    private char getCharFromInt(int i) {
+        switch (i) {
+            case 1:
+                return 'X';
+            case 2:
+                return 'O';
+            default:
+                return ' ';
+        }
     }
 }
