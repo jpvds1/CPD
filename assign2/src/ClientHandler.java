@@ -5,6 +5,7 @@ import java.sql.SQLException;
 import java.util.LinkedList;
 import java.util.Queue;
 import java.util.List;
+import java.util.UUID;
 
 public class ClientHandler {
     private final SocketChannel clientSocket;
@@ -81,6 +82,7 @@ public class ClientHandler {
         }
 
         boolean reconnected = false;
+
         while (true) {
             password = receiveMessage();
             if (password == null) return false;
@@ -95,11 +97,7 @@ public class ClientHandler {
             }
 
             if (Server.database.authenticate(username, password)) {
-                String token = Server.database.getToken(username);
                 response = "LOGIN_SUCCESS";
-                if (Server.playerQueue.isPlayerInQueue(token)) {
-                    reconnected = true;
-                }
                 sendMessage(response);
                 break;
             } else {
@@ -108,18 +106,15 @@ public class ClientHandler {
             }
         }
 
-        String token = Server.database.getToken(username);
+        String token = UUID.randomUUID().toString();
         int rank = Server.database.getRank(username);
 
         this.player = new Player(username, rank, token, clientSocket);
-        if (reconnected) {
-            response = "RECONNECT";
-            sendMessage(response);
-        } else {
-            response = "NO_RECONNECT";
-            sendMessage(response);
-        }
+
         Server.players.add(this);
+
+        response = "NEW_TOKEN_" + token;
+        sendMessage(response);
 
         return true;
     }
