@@ -9,12 +9,9 @@ public class PlayerQueue {
     private final Map<String, Long> lastActiveTime = new HashMap<>();
     private final Map<ClientHandler, Long> joinTime = new HashMap<>();
     private final Timer timer = new Timer(true);
-
     private final ReentrantLock queueLock;
     private final ReentrantLock lastActiveTimeLock;
     private final Condition queueCondition;
-
-
     public PlayerQueue(ReentrantLock queueLock) {
         this.queueLock = queueLock;
         this.queueCondition = this.queueLock.newCondition();
@@ -127,7 +124,6 @@ public class PlayerQueue {
     public boolean isPlayerInQueue(String token){
         return lastActiveTime.containsKey(token);
     }
-
     public void shutdown() {
         timer.cancel();
     }

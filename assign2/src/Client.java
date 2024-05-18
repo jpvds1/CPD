@@ -53,6 +53,19 @@ public class Client {
 
     private boolean handleMessageCases(String message) throws IOException {
         String response = "";
+        if (message == null) {
+            return false;
+        }
+        if (message.startsWith("NEW_TOKEN_")) {
+            String token = message.substring(10);
+            Path filePath = Paths.get("token.txt");
+            try {
+                Files.write(filePath, token.getBytes(StandardCharsets.UTF_8));
+                System.out.println("Replaced token.");
+            } catch (IOException e) {
+                System.err.println("An error occurred: " + e.getMessage());
+            }
+        }
         switch (message) {
             case "TERMINATE":
                 System.out.println("Server terminated connection");
@@ -222,11 +235,9 @@ public class Client {
 
                 Path filePath = Paths.get("token.txt");
                 try {
-                    // Create the file and write the content to it
                     Files.write(filePath, receivedMessage.getBytes(StandardCharsets.UTF_8));
                     System.out.println("Token file created successfully.");
                 } catch (IOException e) {
-                    // Handle any exceptions (e.g., if an I/O error occurs)
                     System.err.println("An error occurred: " + e.getMessage());
                 }
                 return true;

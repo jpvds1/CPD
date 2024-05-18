@@ -5,9 +5,7 @@ import java.nio.ByteBuffer;
 import java.nio.channels.ServerSocketChannel;
 import java.nio.channels.SocketChannel;
 import java.sql.SQLException;
-import java.util.LinkedList;
-import java.util.List;
-import java.util.Queue;
+import java.util.*;
 import java.util.concurrent.locks.Condition;
 import java.util.concurrent.locks.ReentrantLock;
 
@@ -22,6 +20,7 @@ public class Server {
     public static List<ClientHandler> players;
     private final ReentrantLock queueLock;
     private static List<Pair<Thread, Game>> matches;
+    private final Timer timer;
 
     public Server(int port) {
         this.port = port;
@@ -30,8 +29,22 @@ public class Server {
         this.queueLock = new ReentrantLock();
         playerQueue = new PlayerQueue(queueLock);
         matches = new LinkedList<>();
+        timer = new Timer(true);
+        timer.scheduleAtFixedRate(new TimerTask() {
+            @Override
+            public void run() {
+                changeTokens();
+            }
+        }, 300000, 300000);
     }
-
+    private void changeTokens() {
+        String token;
+        for (ClientHandler client : players) {
+            token = UUID.randomUUID().toString();
+            client.getPlayer().setToken(token);
+            client.sendMessage("NEW_TOKEN_" + token);
+        }
+    }
     private void start() {
         Runtime.getRuntime().addShutdownHook(new Thread(this::stop));
         try {

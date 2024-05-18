@@ -16,7 +16,7 @@ public class Database {
             while ((line = br.readLine()) != null) {
                 // Assuming the data in the file is comma-separated
                 String[] parts = line.split(",");
-                data.add(new userData(parts[0], parts[1], Integer.parseInt(parts[2]), parts[3]));
+                data.add(new userData(parts[0], parts[1], Integer.parseInt(parts[2]), "NO_TOKEN"));
             }
         } catch (IOException e) {
             System.err.println("Error reading file: " + e.getMessage());
@@ -77,7 +77,7 @@ public class Database {
     public void save(String filename) {
         try (BufferedWriter writer = new BufferedWriter(new FileWriter(filename))) {
             for (userData row : data) {
-                writer.write(row.getUsername() + "," + row.getPassword() + "," + row.getRank() + "," + row.getToken());
+                writer.write(row.getUsername() + "," + row.getPassword() + "," + row.getRank());
                 writer.newLine();
             }
         } catch (IOException e) {
