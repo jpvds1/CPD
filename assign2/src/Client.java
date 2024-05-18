@@ -468,8 +468,12 @@ public class Client {
             if (client.authenticate()) {
                 if (client.alreadyQueued) {
                     client.waitingForGame();
-                } else {
-                    client.joinGame();
+                }
+            }
+
+            while (true) {
+                if (!client.joinGame()) {
+                    break;
                 }
             }
 
