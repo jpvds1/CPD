@@ -19,7 +19,6 @@ public class Client {
     private Queue<String> messages;
     private GUI gui;
     private boolean alreadyQueued;
-
     public Client(String serverAddress, int serverPort) {
         this.serverAddress = serverAddress;
         this.serverPort = serverPort;
@@ -27,7 +26,6 @@ public class Client {
         this.gui = new GUI();
         this.alreadyQueued = false;
     }
-
     private String loadFromFile(String filename) {
         try (BufferedReader br = new BufferedReader(new FileReader(filename))) {
             return br.readLine();
@@ -36,13 +34,11 @@ public class Client {
             return "";
         }
     }
-
     private void connect() throws IOException {
         socketChannel = SocketChannel.open();
         socketChannel.connect(new InetSocketAddress(serverAddress, serverPort));
         System.out.println("Connected to server");
     }
-
     private void send(String message) throws IOException {
         byte[] messageBytes = message.getBytes();
         ByteBuffer buffer = ByteBuffer.wrap(messageBytes);
@@ -50,7 +46,6 @@ public class Client {
         buffer.clear();
         System.out.println("Sent message to server: " + message);
     }
-
     private boolean handleMessageCases(String message) throws IOException {
         String response = "";
         if (message == null) {
@@ -84,7 +79,6 @@ public class Client {
                 return false;
         }
     }
-
     private String receiveMessage() throws IOException {
         ByteBuffer buffer = ByteBuffer.allocate(1024);
         int bytesRead = socketChannel.read(buffer);
@@ -112,7 +106,6 @@ public class Client {
         }
         return messages.poll();
     }
-
     private void receiveThread() {
         Thread receiveThread = new Thread(() -> {
             while (true) {
@@ -130,7 +123,6 @@ public class Client {
         });
         receiveThread.start();
     }
-
     private void disconnect() throws IOException {
         send("DISCONNECT");
         if (socketChannel != null && socketChannel.isOpen()) {
@@ -139,7 +131,6 @@ public class Client {
         System.out.println("Disconnected from server");
         System.exit(0);
     }
-
     private Boolean login() throws IOException {
         send("LOGIN");
         String receivedMessage = receive();
@@ -190,7 +181,6 @@ public class Client {
             }
         }
     }
-
     private Boolean register() throws IOException {
         send("REGISTER");
         String receivedMessage = receive();
@@ -248,7 +238,6 @@ public class Client {
             }
         }
     }
-
     private boolean check_reconnect() throws IOException {
         String message = receive();
         switch (message) {
@@ -264,7 +253,6 @@ public class Client {
         }
         return true;
     }
-
     private Boolean tokenLogin() throws IOException {
 
         String token = loadFromFile("token.txt");
@@ -299,7 +287,6 @@ public class Client {
         System.out.println("Unexpected Error.");
         return false;
     }
-
     private Boolean authenticate() throws IOException {
         send("AUTH");
         String receivedMessage = receive();
@@ -325,7 +312,22 @@ public class Client {
         }
         return false;
     }
+    private void playAgain() throws IOException, InterruptedException {
+        int choice = gui.playAgain();
 
+        switch (choice) {
+            case 1:
+                send("PLAY_AGAIN");
+                waitingForGame();
+                break;
+            case 2:
+                send("NO_PLAY_AGAIN");
+                break;
+            case 3:
+                disconnect();
+                break;
+        }
+    }
     private void gameLoop() throws IOException, InterruptedException {
         String receivedMessage;
         String board;
@@ -372,23 +374,7 @@ public class Client {
                 gui.drawBoard(board);
             }
         }
-
-        int choice = gui.playAgain();
-
-        switch (choice) {
-            case 1:
-                send("PLAY_AGAIN");
-                waitingForGame();
-                break;
-            case 2:
-                send("NO_PLAY_AGAIN");
-                break;
-            case 3:
-                disconnect();
-                break;
-        }
     }
-
     private void waitingForGame() throws IOException, InterruptedException {
         String receivedMessage;
         while (true) {
@@ -414,21 +400,32 @@ public class Client {
             System.out.println("Casual game queue");
         }
         waitingForGame();
+        playAgain();
     }
     private void rankedGame() throws IOException, InterruptedException {
         send("RANKED_REQUEST");
+
         String receivedMessage = receive();
         if (receivedMessage != null && receivedMessage.equals("RANKED_ACCEPTED")) {
             System.out.println("Ranked game queue");
         }
+
         waitingForGame();
+
+        receivedMessage = receive();
+        if (receivedMessage != null && receivedMessage.startsWith("RANK_")) {
+            gui.displayRank(receivedMessage.substring(5));
+        } else {
+            System.out.println("Unexpected Error.");
+        }
+
+        playAgain();
     }
     private void leaderboard() throws IOException {
         send("LEADERBOARD_REQUEST");
         String receivedMessage = receive();
         gui.displayLeaderboard(receivedMessage);
     }
-
     private boolean joinGame() throws IOException, InterruptedException {
         int choice = gui.mainMenu();
         switch (choice) {
@@ -446,7 +443,6 @@ public class Client {
         }
         return true;
     }
-
     public static void main(String[] args) {
         String  serverAddress;
         int serverPort;

@@ -12,11 +12,9 @@ public class Game extends Thread {
     private Queue<Pair<Integer, Boolean>> board;
     private List<Integer> boardList;
     private boolean ranked;
-
     public Game(int players, List<ClientHandler> clients) {
         this(players, clients, false);
     }
-
     public Game(int players, List<ClientHandler> clients, boolean ranked) {
         this.clients = clients;
         this.turnsLeft = 50;
@@ -27,14 +25,12 @@ public class Game extends Thread {
             boardList.add(0);
         }
     }
-
     private void sendToAll(String message) {
         System.out.println("Sending message to all players: " + message);
         for (ClientHandler client : clients) {
             client.sendMessage(message);
         }
     }
-
     private void receiveFromAll(String message) {
         List<Boolean> ready = new ArrayList<Boolean>();
         for (ClientHandler client : clients) {
@@ -54,7 +50,6 @@ public class Game extends Thread {
             }
         }
     }
-
     private String receiveFromPlayer(ClientHandler client) {
         while (client.gameMessagesEmpty()) {
             try {
@@ -65,7 +60,6 @@ public class Game extends Thread {
         }
         return client.getGameMessage();
     }
-
     public boolean playersReady() {
         sendToAll("GAME_FOUND");
 
@@ -74,7 +68,6 @@ public class Game extends Thread {
         System.out.println("Both players are ready");
         return true;
     }
-
     private String boardToString() {
         String boardString = "";
         for (int i = 0; i < boardList.size(); i++) {
@@ -82,7 +75,6 @@ public class Game extends Thread {
         }
         return boardString;
     }
-
     private int checkValidMove(String move) {
         move = move.substring(5);
         System.out.println("Checking move: " + move);
@@ -110,7 +102,6 @@ public class Game extends Thread {
         }
         return boardIndex;
     }
-
     private boolean checkWinCondition() {
         int[][] winConditions = {
                 {0, 1, 2}, {3, 4, 5}, {6, 7, 8}, // Horizontal
@@ -128,8 +119,6 @@ public class Game extends Thread {
         }
         return false;
     }
-
-
     private void askPlayAgain() {
         List<Boolean> gotAnswer = new ArrayList<Boolean>();
         String message;
@@ -158,7 +147,6 @@ public class Game extends Thread {
             }
         }
     }
-
     public void start() {
         System.out.println("Starting game with " + clients.size() + " players");
 
@@ -198,7 +186,18 @@ public class Game extends Thread {
 
             if (checkWinCondition()) {
                 clients.get(turn).sendMessage("WIN");
+                clients.get(turn).getPlayer().setRank(clients.get(turn).getPlayer().getRank() + 10);
                 clients.get((turn + 1) % 2).sendMessage("LOSE");
+                clients.get((turn + 1) % 2).getPlayer().setRank(clients.get((turn + 1) % 2).getPlayer().getRank() - 10);
+                if (ranked) {
+                    int rank;
+                    rank = clients.get(turn).getPlayer().getRank() + 10;
+                    clients.get(turn).getPlayer().setRank(rank);
+                    clients.get(turn).sendMessage("RANK_" + rank);
+                    rank = clients.get((turn + 1) % 2).getPlayer().getRank() - 10;
+                    clients.get((turn + 1) % 2).getPlayer().setRank(rank);
+                    clients.get((turn + 1) % 2).sendMessage("RANK_" + rank);
+                }
                 break;
             }
 
@@ -211,7 +210,6 @@ public class Game extends Thread {
 
         askPlayAgain();
     }
-
     @Override
     public void run() {
         if (!Thread.currentThread().isInterrupted()) {

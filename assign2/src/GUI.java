@@ -81,4 +81,8 @@ public class GUI {
         System.out.println("1. Main Menu");
         getUserChoice(1);
     }
+    public void displayRank(String rank) {
+        System.out.println("New rank: " + rank);
+
+    }
 }

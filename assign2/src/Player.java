@@ -16,20 +16,19 @@ public class Player {
     public SocketChannel getSocketChannel() {
         return socketChannel;
     }
-
     public String getUsername() {
         return username;
     }
-
     public int getRank() {
         return rank;
     }
-
     public String getToken() {
         return token;
     }
-
     public void setToken(String token) {
         this.token = token;
+    }
+    public void setRank(int rank) {
+        this.rank = rank;
     }
 }
