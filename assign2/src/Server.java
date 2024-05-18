@@ -12,7 +12,6 @@ import java.util.concurrent.locks.ReentrantLock;
 import static java.lang.Thread.sleep;
 
 public class Server {
-
     int port;
     private ServerSocketChannel serverSocket;
     public static Database database;
@@ -124,8 +123,14 @@ public class Server {
         connectThread.start();
         matchThread.start();
     }
-
     private void stop() {
+        playerQueue.shutdown();
+        for (Pair<Thread, Game> match : matches) {
+            match.getFirst().interrupt();
+        }
+        for (ClientHandler client : players) {
+            client.disconnectClient();
+        }
         database.save("../database/data.csv");
         System.out.println("Server stopped");
         try {
@@ -134,7 +139,6 @@ public class Server {
             System.out.println("Server error: " + e.getMessage());
         }
     }
-
     public static void main(String[] args) {
         int port;
         if (args.length != 1) {

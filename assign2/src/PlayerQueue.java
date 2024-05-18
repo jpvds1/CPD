@@ -3,7 +3,6 @@ import java.util.concurrent.locks.Condition;
 import java.util.concurrent.locks.ReentrantLock;
 
 public class PlayerQueue {
-    private static final long TIMEOUT = 60000; // 60 seconds
     private final LinkedList<ClientHandler> casualQueue = new LinkedList<>();
     private final LinkedList<ClientHandler> rankedQueue = new LinkedList<>();
     private final Map<String, Long> lastActiveTime = new HashMap<>();
@@ -62,20 +61,6 @@ public class PlayerQueue {
             queueCondition.signalAll();
         } finally {
             queueLock.unlock();
-        }
-    }
-    public synchronized void removePlayer(ClientHandler client, boolean isRanked) {
-        if (isRanked) {
-            rankedQueue.remove(client);
-        } else {
-            casualQueue.remove(client);
-        }
-        lastActiveTime.remove(client.getPlayer().getToken());
-    }
-    public synchronized void playerReconnected(String playerToken) {
-        if (lastActiveTime.containsKey(playerToken)) {
-            lastActiveTime.put(playerToken, System.currentTimeMillis());
-            System.out.println("Player reconnected: " + playerToken);
         }
     }
     public synchronized List<ClientHandler> getMatchPlayers(boolean isRanked) {

@@ -12,15 +12,13 @@ public class ClientHandler {
     private final ByteBuffer buffer;
     private Player player;
     private Queue<String> gameMessages;
-
     public ClientHandler(SocketChannel clientSocket) {
         this.clientSocket = clientSocket;
         this.buffer = ByteBuffer.allocate(1024);
         this.player = null;
         this.gameMessages = new LinkedList<>();
     }
-
-    private void disconnectClient() {
+    public void disconnectClient() {
         try {
             Server.players.removeIf(player -> player.getSocketChannel().equals(clientSocket));
             clientSocket.close();
@@ -28,7 +26,6 @@ public class ClientHandler {
             System.out.println("Client error: " + e.getMessage());
         }
     }
-
     public void sendMessage(String message) {
         try {
             clientSocket.write(ByteBuffer.wrap(message.getBytes()));
@@ -36,7 +33,6 @@ public class ClientHandler {
             System.out.println("Client error: " + e.getMessage());
         }
     }
-
     public String receiveMessage() {
         buffer.clear();
         int bytesRead;
@@ -58,7 +54,6 @@ public class ClientHandler {
         }
         return message;
     }
-
     private Boolean handleLogin() throws IOException {
         String response;
         String username;
@@ -109,7 +104,7 @@ public class ClientHandler {
         String token = UUID.randomUUID().toString();
         int rank = Server.database.getRank(username);
 
-        this.player = new Player(username, rank, token, clientSocket);
+        this.player = new Player(username, rank, token);
 
         Server.players.add(this);
 
@@ -118,7 +113,6 @@ public class ClientHandler {
 
         return true;
     }
-
     private boolean handleRegister() throws IOException {
         String response;
         String username;
@@ -150,23 +144,20 @@ public class ClientHandler {
         sendMessage(response);
         sendMessage(token);
 
-        this.player = new Player(username, 100, token, clientSocket);
+        this.player = new Player(username, 100, token);
 
         Server.players.add(this);
 
         return true;
     }
-
     private boolean handleReconnect() throws IOException {
         Server.playerQueue.reconnectPlayer(this);
         sendMessage("RECONNECT_ACCEPTED");
         return true;
     }
-
     private void terminateSocket() throws IOException {
         this.clientSocket.close();
     }
-
     private boolean handleToken() throws IOException {
         String response;
         response = "TOKEN_ACKNOWLEDGE";
@@ -214,7 +205,7 @@ public class ClientHandler {
         if (Server.database.tokenExists(token)) {
             List<String> userData = Server.database.getDatafromToken(token);
 
-            this.player = new Player(userData.get(0), Server.database.getRank(userData.get(0)), token, clientSocket);
+            this.player = new Player(userData.get(0), Server.database.getRank(userData.get(0)), token);
             System.out.println("Player created: " + this.player.getUsername() + " " + this.player.getRank() + " " + this.player.getToken());
             Server.players.add(this);
 
@@ -229,15 +220,12 @@ public class ClientHandler {
             return true;
         }
     }
-
     public boolean gameMessagesEmpty() {
         return gameMessages.isEmpty();
     }
-
     public String getGameMessage() {
         return gameMessages.poll();
     }
-
     public Boolean handleMessage(String message) throws IOException, SQLException {
         String response;
         if (message == null) {
@@ -299,11 +287,9 @@ public class ClientHandler {
                 return false;
         }
     }
-
     public SocketChannel getSocketChannel() {
         return clientSocket;
     }
-
     public Player getPlayer() {
         return player;
     }

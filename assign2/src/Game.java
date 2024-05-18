@@ -12,10 +12,12 @@ public class Game extends Thread {
     private Queue<Pair<Integer, Boolean>> board;
     private List<Integer> boardList;
     private boolean ranked;
+    private int players;
     public Game(int players, List<ClientHandler> clients) {
         this(players, clients, false);
     }
     public Game(int players, List<ClientHandler> clients, boolean ranked) {
+        this.players = players;
         this.clients = clients;
         this.turnsLeft = 50;
         this.ranked = ranked;
