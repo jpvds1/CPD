@@ -12,11 +12,11 @@ import java.io.BufferedReader;
 import java.io.FileReader;
 
 public class Client {
-    private String serverAddress;  // Server address
-    private int serverPort;        // Server port
+    private final String serverAddress;  // Server address
+    private final int serverPort;        // Server port
     private SocketChannel socketChannel; // Socket channel for communication
-    private Queue<String> messages; // Queue to store received messages
-    private GUI gui;               // GUI object for user interaction
+    private final Queue<String> messages; // Queue to store received messages
+    private final GUI gui;               // GUI object for user interaction
     private boolean alreadyQueued; // Flag to check if already queued for a game
 
     // Constructor
@@ -89,19 +89,23 @@ public class Client {
 
         // Get username from user
         String message;
+        label:
         while (true) {
             System.out.println("Enter your username:");
             message = gui.getUserInput();
             send(message);
             receivedMessage = receive();
 
-            if (receivedMessage.equals("USERNAME_INVALID")) { // Check if username is invalid
-                System.out.println("Invalid username. Please try again.");
-            } else if (receivedMessage.equals("USERNAME_IN_USE")) { // Check if username is already in use
-                System.out.println("Username already logged in.");
-            } else if (receivedMessage.equals("PASSWORD_REQUEST")) { // Check if password request is received
-                System.out.println("Username accepted.");
-                break;
+            switch (receivedMessage) {
+                case "USERNAME_INVALID":  // Check if username is invalid
+                    System.out.println("Invalid username. Please try again.");
+                    break;
+                case "USERNAME_IN_USE":  // Check if username is already in use
+                    System.out.println("Username already logged in.");
+                    break;
+                case "PASSWORD_REQUEST":  // Check if password request is received
+                    System.out.println("Username accepted.");
+                    break label;
             }
         }
 
@@ -112,14 +116,17 @@ public class Client {
             send(message);
             receivedMessage = receive();
 
-            if (receivedMessage.equals("PASSWORD_INVALID")) { // Check if password is invalid
-                System.out.println("Invalid password. Please try again.");
-            } else if (receivedMessage.equals("LOGIN_SUCCESS")) { // Check if login is successful
-                System.out.println("Login successful.");
-                return true;
-            } else if (receivedMessage.equals("ALREADY_LOGGED")) { // Check if user is already logged in
-                System.out.println("Selected user is already logged in");
-                return login();
+            switch (receivedMessage) {
+                case "PASSWORD_INVALID" ->  // Check if password is invalid
+                        System.out.println("Invalid password. Please try again.");
+                case "LOGIN_SUCCESS" -> {
+                    System.out.println("Login successful.");
+                    return true;  // Check if login is successful
+                }
+                case "ALREADY_LOGGED" -> {
+                    System.out.println("Selected user is already logged in");
+                    return login();  // Check if user is already logged in
+                }
             }
         }
     }
@@ -176,7 +183,7 @@ public class Client {
                 receivedMessage = receive();
                 Path filePath = Paths.get("token.txt");
                 try {
-                    Files.write(filePath, receivedMessage.getBytes(StandardCharsets.UTF_8));
+                    Files.writeString(filePath, receivedMessage);
                     System.out.println("Token file created successfully.");
                 } catch (IOException e) {
                     System.err.println("An error occurred: " + e.getMessage());
@@ -479,7 +486,7 @@ public class Client {
                     String token = message.substring(10);
                     Path filePath = Paths.get("token.txt");
                     try {
-                        Files.write(filePath, token.getBytes(StandardCharsets.UTF_8));
+                        Files.writeString(filePath, token);
                         System.out.println("Replaced token.");
                     } catch (IOException e) {
                         System.err.println("An error occurred: " + e.getMessage());
