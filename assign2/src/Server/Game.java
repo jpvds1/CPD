@@ -1,3 +1,7 @@
+package Server;
+
+import Utils.Pair;
+
 import java.util.*;
 
 // Game class to manage a game of tic-tac-toe

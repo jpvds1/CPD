@@ -1,3 +1,5 @@
+package Server;
+
 public class Player {
     private final String username; // Player's username
     private int rank;        // Player's rank
