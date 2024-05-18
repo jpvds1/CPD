@@ -144,7 +144,7 @@ public class ClientHandler {
         password = receiveMessage();
         if (password == null) return false;
 
-        String token = "token" + Server.players.size();
+        String token = UUID.randomUUID().toString();
         Server.database.register(username, password, token);
         response = "REGISTER_SUCCESS";
         sendMessage(response);
