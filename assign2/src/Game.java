@@ -115,7 +115,7 @@ public class Game implements Runnable {
             client.sendMessage(message);
         }
     }
-    
+
     // Method to receive a message from all players
     private void receiveFromAll(String message) {
         // Create a list to keep track of which players are ready

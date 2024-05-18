@@ -127,13 +127,6 @@ public class ClientHandler {
         return true;
     }
 
-    // Handles the reconnection process
-    private boolean handleReconnect() {
-        Server.playerQueue.reconnectPlayer(this);
-        sendMessage("RECONNECT_ACCEPTED");
-        return true;
-    }
-
     // Handles login with token
     private boolean handleToken() throws IOException {
         String response;
@@ -212,8 +205,6 @@ public class ClientHandler {
                 return handleRegister();
             case "TOKEN":
                 return handleToken();
-            case "RECONNECT_REQUEST":
-                return handleReconnect();
             case "AUTH":
                 sendMessage("AUTH_ACKNOWLEDGE");
                 return true;
