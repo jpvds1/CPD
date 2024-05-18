@@ -7,6 +7,7 @@ import java.util.Queue;
 import java.util.List;
 import java.util.UUID;
 
+// Handles the communication between the server and a single client
 public class ClientHandler {
     private final SocketChannel clientSocket; // SocketChannel associated with the client
     private final ByteBuffer buffer; // Buffer for reading/writing data
@@ -57,7 +58,7 @@ public class ClientHandler {
 
     // Disconnection methods
 
-    // Disconnects the client
+    // Disconnects the client and removes the player from the servers list
     public void disconnectClient() {
         try {
             Server.players.removeIf(player -> player.getSocketChannel().equals(clientSocket));
@@ -82,14 +83,16 @@ public class ClientHandler {
             password = receiveMessage();
             if (password == null) return false;
 
-            for (ClientHandler client : Server.players) { // Check if user is already logged in
+            // Check if user is already logged in
+            for (ClientHandler client : Server.players) {
                 if (client.getPlayer().getUsername().equals(username)) {
                     sendMessage("ALREADY_LOGGED");
                     return true;
                 }
             }
 
-            if (Server.database.authenticate(username, password)) { // Check if username and password are valid
+            // Check if username and password are valid
+            if (Server.database.authenticate(username, password)) {
                 sendMessage("LOGIN_SUCCESS");
                 this.player = createPlayer(username);
 
@@ -159,7 +162,8 @@ public class ClientHandler {
                 client.terminateSocket();
                 Server.playerQueue.replaceClient(client, this);
 
-                if (Server.playerQueue.isPlayerInQueue(receivedMessage)) { // Check if the player is in the queue
+                // Check if the player is in the queue
+                if (Server.playerQueue.isPlayerInQueue(receivedMessage)) {
                     response = "RECONNECT_QUEUE";
                 } else {
                     response = "RECONNECT";
@@ -279,6 +283,7 @@ public class ClientHandler {
         int rank = Server.database.getRank(username);
         Player player = new Player(username, rank, token);
         Server.players.add(this);
+        Server.database.updateToken(username, token);
         sendMessage("NEW_TOKEN_" + token);
         return player;
     }

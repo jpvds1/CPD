@@ -39,6 +39,7 @@ public class Server {
         String token;
         for (ClientHandler client : players) {
             token = UUID.randomUUID().toString();
+            database.updateToken(client.getPlayer().getUsername(), token);
             client.getPlayer().setToken(token);
             client.sendMessage("NEW_TOKEN_" + token);
         }
