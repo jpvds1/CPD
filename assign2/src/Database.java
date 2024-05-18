@@ -1,11 +1,14 @@
 import java.io.*;
 import java.util.*;
 
+// Database class manages user data and authentication
 public class Database {
-    private final Set<String> usernames;
-    private final Set<String> tokens;
-    private final Map<String, UserData> tokenToUserData;
-    private final List<UserData> data;
+    private final Set<String> usernames; // Set of usernames
+    private final Set<String> tokens; // Set of tokens
+    private final Map<String, UserData> tokenToUserData; // Map of tokens to user data
+    private final List<UserData> data; // List of user data
+
+    // Constructor to initialize the Database object
     public Database(String filename) {
         usernames = new HashSet<>();
         tokens = new HashSet<>();
@@ -13,6 +16,8 @@ public class Database {
         data = new ArrayList<>();
         loadFromFile(filename);
     }
+
+    // Load user data from a file
     private void loadFromFile(String filename) {
         try (BufferedReader br = new BufferedReader(new FileReader(filename))) {
             String line;
@@ -28,47 +33,8 @@ public class Database {
             System.err.println("Error reading file: " + e.getMessage());
         }
     }
-    public void printData() {
-        for (UserData row : data) {
-            System.out.println(row);
-        }
-    }
-    public boolean usernameExists(String username) {
-        return usernames.contains(username);
-    }
-    public boolean tokenExists(String token){
-        return tokens.contains(token);
-    }
-    public List<String> getDatafromToken(String token){
-        UserData user = tokenToUserData.get(token);
-        if (user != null) {
-            return List.of(user.getUsername(), user.getPassword());
-        }
-        return Collections.emptyList();
-    }
-    public boolean authenticate(String username, String password) {
-        for (UserData row : data) {
-            if (row.getUsername().equals(username) && row.getPassword().equals(password)) {
-                return true;
-            }
-        }
-        return false;
-    }
-    public void register(String username, String password, String token) {
-        UserData user = new UserData(username, password, 100, token);
-        data.add(user);
-        usernames.add(username);
-        tokens.add(token);
-        tokenToUserData.put(token, user);
-    }
-    public String getToken(String username) {
-        for (UserData row : data) {
-            if (row.getUsername().equals(username)) {
-                return row.getToken();
-            }
-        }
-        return null;
-    }
+
+    // Save user data to a file
     public void save(String filename) {
         try (BufferedWriter writer = new BufferedWriter(new FileWriter(filename))) {
             for (UserData row : data) {
@@ -79,6 +45,37 @@ public class Database {
             System.err.println("Error writing to file: " + e.getMessage());
         }
     }
+
+    // Authenticate a user with a username and password
+    public boolean authenticate(String username, String password) {
+        for (UserData row : data) {
+            if (row.getUsername().equals(username) && row.getPassword().equals(password)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    // Check if a username exists
+    public boolean usernameExists(String username) {
+        return usernames.contains(username);
+    }
+
+    // Check if a token exists
+    public boolean tokenExists(String token) {
+        return tokens.contains(token);
+    }
+
+    // Retrieve user data from a token
+    public List<String> getDatafromToken(String token) {
+        UserData user = tokenToUserData.get(token);
+        if (user != null) {
+            return List.of(user.getUsername(), user.getPassword());
+        }
+        return Collections.emptyList();
+    }
+
+    // Retrieve the rank of a user
     public int getRank(String username) {
         for (UserData row : data) {
             if (row.getUsername().equals(username)) {
@@ -87,6 +84,8 @@ public class Database {
         }
         return 100;
     }
+
+    // Retrie the leaderboard of the top 10 users + the user's rank
     public String getLeaderBoard() {
         PriorityQueue<UserData> pq = new PriorityQueue<>((a, b) -> b.getRank() - a.getRank());
         pq.addAll(data);
@@ -99,6 +98,17 @@ public class Database {
         }
         return leaderboard.toString();
     }
+
+    // Register a new user with a username, password, and token
+    public void register(String username, String password, String token) {
+        UserData user = new UserData(username, password, 100, token);
+        data.add(user);
+        usernames.add(username);
+        tokens.add(token);
+        tokenToUserData.put(token, user);
+    }
+
+    // Update the token of a user
     public void updateToken(String username, String newToken) {
         for (UserData user : data) {
             if (user.getUsername().equals(username)) {
@@ -113,32 +123,44 @@ public class Database {
         }
     }
 
+    // UserData class representing the users information
     public static class UserData {
         public String username;
         public String password;
         public int rank;
         public String token;
+
+        // Constructor to initialize the UserData object
         public UserData(String username, String password, int rank, String token) {
             this.username = username;
             this.password = password;
             this.rank = rank;
             this.token = token;
         }
+
+        // Getters
         public String getUsername() {
             return username;
         }
+
         public String getPassword() {
             return password;
         }
+
         public int getRank() {
             return rank;
         }
+
         public String getToken() {
             return token;
         }
+
+        // Setters
         public void setToken(String token) {
             this.token = token;
         }
+
+        // Override toString method
         public String toString() {
             return username + ", " + password + ", " + rank + ", " + token;
         }
