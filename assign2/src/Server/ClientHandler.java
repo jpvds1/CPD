@@ -169,7 +169,11 @@ public class ClientHandler {
 
                 // Check if the player is in the queue
                 if (Server.playerQueue.isPlayerInQueue(receivedMessage)) {
-                    response = "RECONNECT_QUEUE";
+                    if (Server.playerQueue.isPlayerInRankedQueue(receivedMessage)) {
+                        response = "RECONNECT_RANKED";
+                    } else {
+                        response = "RECONNECT_CASUAL";
+                    }
                 } else {
                     response = "RECONNECT";
                 }

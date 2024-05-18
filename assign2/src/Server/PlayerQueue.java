@@ -65,29 +65,33 @@ public class PlayerQueue {
 
     // Method to replace a client in the queue
     public void replaceClient(ClientHandler oldClient, ClientHandler newClient) {
+        System.out.println("REPLACE CLIENT");
         // Aquiring the locks for the queues, last active time, and join time
         queueLock.lock();
         lastActiveTimeLock.lock();
         joinTimeLock.lock();
+        System.out.println("REPLACE CLIENT LOCKS");
         try {
             // Replace the old client with the new client
             for (int i = 0; i < rankedQueue.size(); i++) {
                 if (rankedQueue.get(i).equals(oldClient)) {
                     rankedQueue.set(i, newClient);
-                    return;
+                    break;
                 }
             }
             for (int i = 0; i < casualQueue.size(); i++) {
                 if (casualQueue.get(i).equals(oldClient)) {
                     casualQueue.set(i, newClient);
-                    return;
+                    break;
                 }
             }
+            System.out.println("TO REPLACE JOINTIME");
             for (Map.Entry<ClientHandler, Long> entry : joinTime.entrySet()) {
                 if (entry.getKey().equals(oldClient)) {
+                    System.out.println("Replacing client: " + oldClient.getPlayer().getUsername() + " with " + newClient.getPlayer().getUsername());
                     joinTime.put(newClient, entry.getValue());
                     joinTime.remove(oldClient);
-                    return;
+                    break;
                 }
             }
             lastActiveTime.put(newClient.getPlayer().getToken(), System.currentTimeMillis());
@@ -172,6 +176,23 @@ public class PlayerQueue {
         } finally {
             // Release the lock
             lastActiveTimeLock.unlock();
+        }
+    }
+
+    // Method to check if a player is in the ranked queue
+    public boolean isPlayerInRankedQueue(String token) {
+        // Aquiring the lock for the last active time
+        queueLock.lock();
+        try {
+            for (ClientHandler client : rankedQueue) {
+                if (client.getPlayer().getToken().equals(token)) {
+                    return true;
+                }
+            }
+            return false;
+        } finally {
+            // Release the lock
+            queueLock.unlock();
         }
     }
 

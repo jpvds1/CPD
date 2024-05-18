@@ -19,7 +19,7 @@ public class Client {
     private SocketChannel socketChannel; // Socket channel for communication
     private final Queue<String> messages; // Queue to store received messages
     private final GUI gui;               // GUI object for user interaction
-    private boolean alreadyQueued; // Flag to check if already queued for a game
+    private int alreadyQueued; // Flag to check if already queued for a game
 
     // Constructor
     public Client(String serverAddress, int serverPort) {
@@ -27,7 +27,7 @@ public class Client {
         this.serverPort = serverPort;
         this.messages = new LinkedList<>();
         this.gui = new GUI();
-        this.alreadyQueued = false;
+        this.alreadyQueued = 0;
     }
 
     // Connection Methods
@@ -237,10 +237,13 @@ public class Client {
         String message = receive();
         switch (message) {
             case "RECONNECT": // User reconnected but is not queued
-                this.alreadyQueued = false;
+                this.alreadyQueued = 0;
                 break;
-            case "RECONNECT_QUEUE": // User reconnected and is already queued
-                this.alreadyQueued = true;
+            case "RECONNECT_CASUAL": // User reconnected and is already queued for a casual game
+                this.alreadyQueued = 1;
+                break;
+            case "RECONNECT_RANKED": // User reconnected and is already queued for a ranked game
+                this.alreadyQueued = 2;
                 break;
             default:
                 System.out.println("Unexpected Error.");
@@ -279,8 +282,9 @@ public class Client {
             System.out.println("Casual game queue");
         }
 
-        waitingForGame();
-        playAgain();
+        do {
+            waitingForGame();
+        } while (playAgain());
     }
 
     // Play a ranked game
@@ -292,16 +296,16 @@ public class Client {
             System.out.println("Ranked game queue");
         }
 
-        waitingForGame();
+        do {
+            waitingForGame();
 
-        receivedMessage = receive();
-        if (receivedMessage != null && receivedMessage.startsWith("RANK_")) {
-            gui.displayRank(receivedMessage.substring(5));
-        } else {
-            System.out.println("Unexpected Error.");
-        }
-
-        playAgain();
+            receivedMessage = receive();
+            if (receivedMessage != null && receivedMessage.startsWith("RANK_")) {
+                gui.displayRank(receivedMessage.substring(5));
+            } else {
+                System.out.println("Unexpected Error.");
+            }
+        } while (playAgain());
     }
 
     // Display leaderboard
@@ -369,28 +373,44 @@ public class Client {
                     } else if (receivedMessage.startsWith("N")) {
                         System.out.println("Opponent's turn (" + turnsLeft + " turns left)");
                         gui.drawBoard(board);
+                    } else {
+                        System.out.println("Unexpected Error.");
+                        return;
                     }
             }
         }
     }
 
     // Play again, back to menu or exit
-    private void playAgain() throws IOException, InterruptedException {
+    private boolean playAgain() throws IOException, InterruptedException {
         int choice = gui.playAgain();
 
         switch (choice) {
             case 1:
                 send("PLAY_AGAIN");
-                waitingForGame();
-                playAgain();
-                break;
+                return true;
             case 2:
                 send("NO_PLAY_AGAIN");
-                break;
+                return false;
             case 3:
                 disconnect();
-                break;
         }
+        return false;
+    }
+
+    // Specific reconnect to queue case method
+    private void reconnectToQueue() throws IOException, InterruptedException {
+        do {
+            waitingForGame();
+            if (alreadyQueued == 2) {
+                String receivedMessage = receive();
+                if (receivedMessage != null && receivedMessage.startsWith("RANK_")) {
+                    gui.displayRank(receivedMessage.substring(5));
+                } else {
+                    System.out.println("Unexpected Error.");
+                }
+            }
+        } while (playAgain());
     }
 
     // Communication Methods
@@ -424,7 +444,7 @@ public class Client {
 
     // Wait for message to be added to the queue
     private String receive() {
-        while (messages.isEmpty()) {
+        while (this.messages.isEmpty()) {
             try {
                 Thread.sleep(100);
             } catch (InterruptedException e) {
@@ -519,9 +539,8 @@ public class Client {
             client.connect();
             client.receiveThread();
 
-            if (client.authenticate() && client.alreadyQueued) {
-                client.waitingForGame();
-                client.playAgain();
+            if (client.authenticate() && client.alreadyQueued != 0) {
+                client.reconnectToQueue();
             }
 
             while (client.joinGame()) ;
