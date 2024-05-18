@@ -6,73 +6,69 @@ import java.util.Scanner;
 
 public class GUI {
     private Scanner scanner;
+
+    // Constructor to initialize the GUI object
     public GUI() {
         this.scanner = new Scanner(System.in);
     }
+
+    // Menu related methods
     public int startMenu() {
-        System.out.println(
-                "Welcome to tic tac toe!\n" +
-                        "1 - Login\n" +
-                        "2 - Register\n" +
-                        "3 - Exit"
-        );
+        displayMenu("Welcome to tic tac toe!", "Login", "Register", "Exit");
         return getUserChoice(3);
     }
+
     public int mainMenu() {
-        System.out.println(
-                "Main Menu\n" +
-                        "1. Casual Game\n" +
-                        "2. Ranked Game\n" +
-                        "3. Leaderboard\n" +
-                        "4. Exit"
-        );
+        displayMenu("Main Menu", "Casual Game", "Ranked Game", "Leaderboard", "Exit");
         return getUserChoice(4);
     }
-    public int reconnectMenu() {
-        System.out.println(
-            "Reconnect?:\n" +
-                    "1. Yes\n" +
-                    "2. No"  
-        );
-        return getUserChoice(2);
+
+    public int playAgain() {
+        displayMenu("Play again?", "Yes", "No", "Exit");
+        return getUserChoice(3);
     }
+
+    // User Input methods
+    public String getUserInput() {
+        String input = "";
+        while (input.isEmpty()) {
+            input = scanner.nextLine().trim();
+        }
+        return input;
+    }
+
     private int getUserChoice(int maxChoice) {
         int choice;
         while (true) {
             System.out.print("Enter your choice: ");
             try {
-                while (!scanner.hasNextInt()) {
-                    System.out.println("Invalid choice. Please enter an integer.");
-                    scanner.next();
-                }
                 choice = scanner.nextInt();
                 if (choice < 1 || choice > maxChoice) {
                     System.out.println("Invalid choice. Please try again.");
                     continue;
                 }
                 return choice;
-            } catch (NoSuchElementException e) {
+            } catch (NoSuchElementException | IllegalStateException e) {
                 System.out.println("Invalid choice. Please try again.");
                 scanner.next();
             }
         }
     }
-    public String getUserInput() {
-        String input = "";
-        while (input.isEmpty()) {
-            input = scanner.nextLine();
+
+    // Display methods
+    private void displayMenu(String title, String... options) {
+        System.out.println(title);
+        for (int i = 0; i < options.length; i++) {
+            System.out.println((i + 1) + ". " + options[i]);
         }
-        return input;
     }
+
     public void drawBoard(String board) {
-        System.out.println(board.substring(0, 3));
-        System.out.println(board.substring(3, 6));
-        System.out.println(board.substring(6, 9));
+        for (int i = 0; i < board.length(); i += 3) {
+            System.out.println(board.substring(i, i + 3));
+        }
     }
-    public int playAgain() {
-        System.out.println("Play again?\n1. Yes\n2. No\n3. Exit");
-        return getUserChoice(3);
-    }
+
     public void displayLeaderboard(String leaderboard) {
         List<String> rows = Arrays.asList(leaderboard.split(","));
         for (String row : rows) {
@@ -81,8 +77,8 @@ public class GUI {
         System.out.println("1. Main Menu");
         getUserChoice(1);
     }
+
     public void displayRank(String rank) {
         System.out.println("New rank: " + rank);
-
     }
 }
