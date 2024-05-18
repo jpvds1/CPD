@@ -12,13 +12,14 @@ import java.io.BufferedReader;
 import java.io.FileReader;
 
 public class Client {
-    private String serverAddress;
-    private int serverPort;
-    private SocketChannel socketChannel;
-    private Queue<String> messages;
-    private GUI gui;
-    private boolean alreadyQueued;
+    private String serverAddress;  // Server address
+    private int serverPort;        // Server port
+    private SocketChannel socketChannel; // Socket channel for communication
+    private Queue<String> messages; // Queue to store received messages
+    private GUI gui;               // GUI object for user interaction
+    private boolean alreadyQueued; // Flag to check if already queued for a game
 
+    // Constructor
     public Client(String serverAddress, int serverPort) {
         this.serverAddress = serverAddress;
         this.serverPort = serverPort;
@@ -28,12 +29,16 @@ public class Client {
     }
 
     // Connection Methods
+
+    // Connect to the server
     private void connect() throws IOException {
         socketChannel = SocketChannel.open();
         socketChannel.connect(new InetSocketAddress(serverAddress, serverPort));
         System.out.println("Connected to server");
     }
 
+
+    // Disconnect from the server
     private void disconnect() throws IOException {
         send("DISCONNECT");
         if (socketChannel != null && socketChannel.isOpen()) {
@@ -44,16 +49,19 @@ public class Client {
     }
 
     // Authentication Methods
+
+    // Authenticate the user
     private Boolean authenticate() throws IOException {
-        send("AUTH");
+        send("AUTH"); // Send authentication request to server
         String receivedMessage = receive();
         if (receivedMessage == null || !receivedMessage.equals("AUTH_ACKNOWLEDGE")) {
             System.out.println("Authentication failed");
             return false;
         }
 
+        // Check if token is accepted
         if (tokenLogin()) {
-            return check_reconnect();
+            return check_reconnect(); // Check if user is already queued for a game
         }
         ;
 
@@ -70,14 +78,16 @@ public class Client {
         return false;
     }
 
+    // Login the user
     private Boolean login() throws IOException {
-        send("LOGIN");
+        send("LOGIN"); // Send login request to server
         String receivedMessage = receive();
-        if (receivedMessage == null || !receivedMessage.equals("USERNAME_REQUEST")) {
+        if (receivedMessage == null || !receivedMessage.equals("USERNAME_REQUEST")) { // Check if username request is received
             System.out.println("Login failed");
             return false;
         }
 
+        // Get username from user
         String message;
         while (true) {
             System.out.println("Enter your username:");
@@ -85,44 +95,48 @@ public class Client {
             send(message);
             receivedMessage = receive();
 
-            if (receivedMessage.equals("USERNAME_INVALID")) {
+            if (receivedMessage.equals("USERNAME_INVALID")) { // Check if username is invalid
                 System.out.println("Invalid username. Please try again.");
-            } else if (receivedMessage.equals("USERNAME_IN_USE")) {
+            } else if (receivedMessage.equals("USERNAME_IN_USE")) { // Check if username is already in use
                 System.out.println("Username already logged in.");
-            } else if (receivedMessage.equals("PASSWORD_REQUEST")) {
+            } else if (receivedMessage.equals("PASSWORD_REQUEST")) { // Check if password request is received
                 System.out.println("Username accepted.");
                 break;
             }
         }
 
+        // Get password from user
         while (true) {
             System.out.println("Enter your password:");
             message = gui.getUserInput();
             send(message);
             receivedMessage = receive();
 
-            if (receivedMessage.equals("PASSWORD_INVALID")) {
+            if (receivedMessage.equals("PASSWORD_INVALID")) { // Check if password is invalid
                 System.out.println("Invalid password. Please try again.");
-            } else if (receivedMessage.equals("LOGIN_SUCCESS")) {
+            } else if (receivedMessage.equals("LOGIN_SUCCESS")) { // Check if login is successful
                 System.out.println("Login successful.");
                 return true;
-            } else if (receivedMessage.equals("ALREADY_LOGGED")) {
+            } else if (receivedMessage.equals("ALREADY_LOGGED")) { // Check if user is already logged in
                 System.out.println("Selected user is already logged in");
                 return login();
             }
         }
     }
 
+    // Register the user
     private Boolean register() throws IOException {
-        send("REGISTER");
+        send("REGISTER"); // Send register request to server
         String receivedMessage = receive();
-        if (receivedMessage == null || !receivedMessage.equals("USERNAME_REQUEST")) {
+        if (receivedMessage == null || !receivedMessage.equals("USERNAME_REQUEST")) { // Check if username request is received
             System.out.println("Registration failed");
             return false;
         }
 
         String username;
         String password;
+
+        // Get username from user
         while (true) {
             System.out.println("Enter your username:");
             username = gui.getUserInput();
@@ -133,9 +147,9 @@ public class Client {
             send(username);
             receivedMessage = receive();
 
-            if (receivedMessage.equals("USERNAME_INVALID")) {
+            if (receivedMessage.equals("USERNAME_INVALID")) { // Check if username is invalid
                 System.out.println("Username already in use. Please try again.");
-            } else if (receivedMessage.equals("PASSWORD_REQUEST")) {
+            } else if (receivedMessage.equals("PASSWORD_REQUEST")) { // Check if password request is received
                 System.out.println("Username accepted.");
                 break;
             } else {
@@ -144,6 +158,7 @@ public class Client {
             }
         }
 
+        // Get password from user
         while (true) {
             System.out.println("Enter your password:");
             password = gui.getUserInput();
@@ -154,8 +169,10 @@ public class Client {
             send(password);
             receivedMessage = receive();
 
-            if (receivedMessage.equals("REGISTER_SUCCESS")) {
+            if (receivedMessage.equals("REGISTER_SUCCESS")) { // Check if registration is successful
                 System.out.println("Registration successful.");
+
+                // Save new token to file
                 receivedMessage = receive();
                 Path filePath = Paths.get("token.txt");
                 try {
@@ -172,13 +189,16 @@ public class Client {
         }
     }
 
+    // Attempt login with token
     private Boolean tokenLogin() throws IOException {
+        // Load token from file
         String token = loadFromFile("token.txt");
         if (token.isEmpty()) {
             send("NO_TOKEN");
             return false;
         }
 
+        // Send token request to server
         send("TOKEN");
         String receivedMessage = receive();
         if (receivedMessage == null || !receivedMessage.equals("TOKEN_ACKNOWLEDGE")) {
@@ -186,6 +206,7 @@ public class Client {
             return false;
         }
 
+        // Send token to server
         send(token);
 
         receivedMessage = receive();
@@ -193,11 +214,11 @@ public class Client {
             System.out.println("Unexpected Error.");
             return false;
         }
-        if (receivedMessage.equals("TOKEN_INVALID")) {
+        if (receivedMessage.equals("TOKEN_INVALID")) { // Check if token is invalid
             System.out.println("Token failed");
             return false;
         }
-        if (receivedMessage.equals("TOKEN_SUCCESSFULL")) {
+        if (receivedMessage.equals("TOKEN_SUCCESSFULL")) { // Check if token is successful
             System.out.println("Token successful");
             return true;
         }
@@ -206,13 +227,14 @@ public class Client {
         return false;
     }
 
-    private boolean check_reconnect() throws IOException {
+    // Check if user is already queued for a game
+    private boolean check_reconnect() {
         String message = receive();
         switch (message) {
-            case "RECONNECT":
+            case "RECONNECT": // User reconnected but is not queued
                 this.alreadyQueued = false;
                 break;
-            case "RECONNECT_QUEUE":
+            case "RECONNECT_QUEUE": // User reconnected and is already queued
                 this.alreadyQueued = true;
                 break;
             default:
@@ -223,6 +245,8 @@ public class Client {
     }
 
     // Game Methods
+
+    // Join a game/leaderboard
     private boolean joinGame() throws IOException, InterruptedException {
         int choice = gui.mainMenu();
         switch (choice) {
@@ -241,6 +265,7 @@ public class Client {
         return true;
     }
 
+    // Play a casual game
     private void casualGame() throws IOException, InterruptedException {
         System.out.println("Casual game queue");
         send("CASUAL_REQUEST");
@@ -252,6 +277,7 @@ public class Client {
         playAgain();
     }
 
+    // Play a ranked game
     private void rankedGame() throws IOException, InterruptedException {
         send("RANKED_REQUEST");
 
@@ -272,12 +298,14 @@ public class Client {
         playAgain();
     }
 
+    // Display leaderboard
     private void leaderboard() throws IOException {
         send("LEADERBOARD_REQUEST");
         String receivedMessage = receive();
         gui.displayLeaderboard(receivedMessage);
     }
 
+    // Wait for game acknowledgment and reply
     private void waitingForGame() throws IOException, InterruptedException {
         String receivedMessage;
         while (true) {
@@ -296,6 +324,7 @@ public class Client {
         }
     }
 
+    // Game logic
     private void gameLoop() throws IOException {
         String receivedMessage;
         String board;
@@ -312,20 +341,20 @@ public class Client {
             }
 
             switch (receivedMessage) {
-                case "INVALID_MOVE":
+                case "INVALID_MOVE": // Move is invalid, ask for new move
                     System.out.println("Invalid move. Please try again.");
                     send("MOVE_" + gui.getUserInput());
                     continue;
-                case "WIN":
+                case "WIN": // Player wins
                     System.out.println("You win!");
                     return;
-                case "LOSE":
+                case "LOSE": // Player loses
                     System.out.println("You lose!");
                     return;
-                case "DRAW":
+                case "DRAW": // Game is a draw
                     System.out.println("It's a draw!");
                     return;
-                default:
+                default: // Update board, turns left and ask for move
                     board = receivedMessage.substring(1, 10);
                     turnsLeft = Integer.parseInt(receivedMessage.substring(10));
 
@@ -345,6 +374,7 @@ public class Client {
         }
     }
 
+    // Play again, back to menu or exit
     private void playAgain() throws IOException, InterruptedException {
         int choice = gui.playAgain();
 
@@ -363,12 +393,15 @@ public class Client {
     }
 
     // Communication Methods
+
+    // Send message to server
     private void send(String message) throws IOException {
         ByteBuffer buffer = ByteBuffer.wrap(message.getBytes(StandardCharsets.UTF_8));
         socketChannel.write(buffer);
         System.out.println("Sent message to server: " + message);
     }
 
+    // Receive message from server and send to handler
     private String receiveMessage() throws IOException {
         ByteBuffer buffer = ByteBuffer.allocate(1024);
         int bytesRead = socketChannel.read(buffer);
@@ -390,6 +423,7 @@ public class Client {
         return message;
     }
 
+    // Wait for message to be added to the queue
     private String receive() {
         while (messages.isEmpty()) {
             try {
@@ -401,12 +435,13 @@ public class Client {
         return messages.poll();
     }
 
+    // A thread to receive messages
     private void receiveThread() {
         Thread receiveThread = new Thread(() -> {
             while (true) {
                 try {
                     String message = receiveMessage();
-                    if (message != null) {
+                    if (message != null) { // Add message to queue
                         messages.add(message);
                     }
                 } catch (IOException e) {
@@ -418,6 +453,7 @@ public class Client {
         receiveThread.start();
     }
 
+    // Handle special cases of messages
     private boolean handleMessageCases(String message) throws IOException {
         if (message == null) {
             return false;
@@ -425,21 +461,21 @@ public class Client {
 
         String response;
         switch (message) {
-            case "TERMINATE":
+            case "TERMINATE": // Server asks for termination
                 System.out.println("Server terminated connection");
                 socketChannel.close();
                 System.exit(0);
                 break;
-            case "TIMED_OUT":
+            case "TIMED_OUT": // Server timed out
                 System.out.println("Disconnected by server");
                 disconnect();
                 return true;
-            case "SERVER_PING":
+            case "SERVER_PING": // Server ping, client pong
                 response = "CLIENT_PONG";
                 send(response);
                 return true;
             default:
-                if (message.startsWith("NEW_TOKEN_")) {
+                if (message.startsWith("NEW_TOKEN_")) { // Server sends new token, update token file
                     String token = message.substring(10);
                     Path filePath = Paths.get("token.txt");
                     try {
@@ -456,6 +492,8 @@ public class Client {
     }
 
     // Utility Methods
+
+    // Load token from file
     private String loadFromFile(String filename) {
         try (BufferedReader br = new BufferedReader(new FileReader(filename))) {
             return br.readLine();
