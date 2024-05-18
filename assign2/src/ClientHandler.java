@@ -60,11 +60,14 @@ public class ClientHandler {
 
     // Disconnects the client and removes the player from the servers list
     public void disconnectClient() {
+        Server.playersLock.lock();
         try {
             Server.players.removeIf(player -> player.getSocketChannel().equals(clientSocket));
             clientSocket.close();
         } catch (IOException e) {
             System.out.println("Client error: " + e.getMessage());
+        } finally {
+            Server.playersLock.unlock();
         }
     }
 
@@ -84,12 +87,14 @@ public class ClientHandler {
             if (password == null) return false;
 
             // Check if user is already logged in
+            Server.playersLock.lock();
             for (ClientHandler client : Server.players) {
                 if (client.getPlayer().getUsername().equals(username)) {
                     sendMessage("ALREADY_LOGGED");
                     return true;
                 }
             }
+            Server.playersLock.unlock();
 
             // Check if username and password are valid
             if (Server.database.authenticate(username, password)) {
@@ -122,7 +127,10 @@ public class ClientHandler {
         sendMessage(token);
 
         this.player = new Player(username, 100, token);
+
+        Server.playersLock.lock();
         Server.players.add(this);
+        Server.playersLock.unlock();
 
         return true;
     }
@@ -142,6 +150,7 @@ public class ClientHandler {
         System.out.println("Checking token");
 
         // Check if the token is already in use
+        Server.playersLock.lock();
         for (int i = 0; i < Server.players.size(); i++) {
             ClientHandler client = Server.players.get(i);
             if (client.getPlayer().getToken().equals(receivedMessage)) {
@@ -163,7 +172,7 @@ public class ClientHandler {
                 }
 
                 sendMessage(response);
-
+                Server.playersLock.unlock();
                 return true;
             }
         }
@@ -184,6 +193,7 @@ public class ClientHandler {
             response = "TOKEN_INVALID";
         }
         sendMessage(response);
+        Server.playersLock.unlock();
         return true;
     }
 
@@ -273,7 +283,9 @@ public class ClientHandler {
         String token = UUID.randomUUID().toString();
         int rank = Server.database.getRank(username);
         Player player = new Player(username, rank, token);
+        Server.playersLock.lock();
         Server.players.add(this);
+        Server.playersLock.unlock();
         Server.database.updateToken(username, token);
         sendMessage("NEW_TOKEN_" + token);
         return player;

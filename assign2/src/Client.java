@@ -389,6 +389,7 @@ public class Client {
             case 1:
                 send("PLAY_AGAIN");
                 waitingForGame();
+                playAgain();
                 break;
             case 2:
                 send("NO_PLAY_AGAIN");

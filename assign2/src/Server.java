@@ -14,8 +14,10 @@ public class Server {
     public static Database database;
     public static PlayerQueue playerQueue;
     public static List<ClientHandler> players;
-    private final ReentrantLock queueLock;
     private static List<Pair<Thread, Game>> matches;
+    private final ReentrantLock queueLock;
+    static ReentrantLock playersLock;
+    private final ReentrantLock matchesLock;
 
     // Constructor to initialize the Server object
     public Server(int port) {
@@ -23,9 +25,11 @@ public class Server {
         this.port = port;
         database = new Database("../database/data.csv");
         players = new LinkedList<>();
-        this.queueLock = new ReentrantLock();
-        playerQueue = new PlayerQueue(queueLock);
         matches = new LinkedList<>();
+        playersLock = new ReentrantLock();
+        this.queueLock = new ReentrantLock();
+        this.matchesLock = new ReentrantLock();
+        playerQueue = new PlayerQueue(queueLock);
 
         // Periodic task to change tokens
         Timer timer = new Timer(true);
@@ -40,12 +44,14 @@ public class Server {
     // Token change method
     private void changeTokens() {
         String token;
+        playersLock.lock();
         for (ClientHandler client : players) {
             token = UUID.randomUUID().toString();
             database.updateToken(client.getPlayer().getUsername(), token);
             client.getPlayer().setToken(token);
             client.sendMessage("NEW_TOKEN_" + token);
         }
+        playersLock.unlock();
     }
 
     // Start the server
@@ -74,13 +80,12 @@ public class Server {
     private void stop() {
         // Shutdown the player queue and interrupt all game threads
         playerQueue.shutdown();
-        for (Pair<Thread, Game> match : matches) {
-            match.getFirst().interrupt();
-        }
+
         // Disconnect all clients and save the database
         for (ClientHandler client : players) {
             client.disconnectClient();
         }
+
         database.save("../database/data.csv");
         System.out.println("Server stopped");
         try {
@@ -138,6 +143,7 @@ public class Server {
             while (true) {
                 // Lock the player queue and wait for players
                 queueLock.lock();
+                matchesLock.lock();
                 try {
                     // Wait for players to join the queue
                     playerQueue.getQueueCondition().await();
@@ -162,8 +168,9 @@ public class Server {
                 } catch (InterruptedException e) {
                     System.out.println("Server error: " + e.getMessage());
                 } finally {
-                    // Release the player queue lock
+                    // Release the locks
                     queueLock.unlock();
+                    matchesLock.unlock();
                 }
             }
         });
