@@ -11,6 +11,7 @@ public class PlayerQueue {
     private final Timer timer;  // Timer for periodic task
     private final ReentrantLock queueLock;  // Lock for synchronizing access to queues
     private final ReentrantLock lastActiveTimeLock;  // Lock for synchronizing access to last active time
+    private final ReentrantLock joinTimeLock;  // Lock for synchronizing access to join time
     private final Condition queueCondition;  // Condition variable for signaling when queues are ready
 
     // Constructor to initialize the PlayerQueue object
@@ -22,6 +23,7 @@ public class PlayerQueue {
         this.queueLock = queueLock;
         this.queueCondition = this.queueLock.newCondition();
         this.lastActiveTimeLock = new ReentrantLock();
+        this.joinTimeLock = new ReentrantLock();
         // Periodic task to signal the match checker
         timer = new Timer(true);
         timer.scheduleAtFixedRate(new TimerTask() {
@@ -35,9 +37,10 @@ public class PlayerQueue {
 
     // Method to add a player to the queue
     public synchronized void addPlayer(ClientHandler client, boolean isRanked) {
-        // Aquiring the locks for the queues and last active time
+        // Aquiring the locks for the queues, last active time, and join time
         queueLock.lock();
         lastActiveTimeLock.lock();
+        joinTimeLock.lock();
         try {
             if (isRanked) {
                 rankedQueue.add(client);
@@ -54,14 +57,16 @@ public class PlayerQueue {
             // Release the locks
             queueLock.unlock();
             lastActiveTimeLock.unlock();
+            joinTimeLock.unlock();
         }
     }
 
     // Method to replace a client in the queue
     public void replaceClient(ClientHandler oldClient, ClientHandler newClient) {
-        // Aquiring the locks for the queues and last active time
+        // Aquiring the locks for the queues, last active time, and join time
         queueLock.lock();
         lastActiveTimeLock.lock();
+        joinTimeLock.lock();
         try {
             // Replace the old client with the new client
             for (int i = 0; i < rankedQueue.size(); i++) {
@@ -88,6 +93,7 @@ public class PlayerQueue {
             // Release the locks
             queueLock.unlock();
             lastActiveTimeLock.unlock();
+            joinTimeLock.unlock();
         }
     }
 
@@ -95,8 +101,10 @@ public class PlayerQueue {
     public synchronized List<ClientHandler> getMatchPlayers(boolean isRanked) {
         List<ClientHandler> players = new ArrayList<>();
 
-        // Aquiring the lock for the queue
+        // Aquiring the locks for the queues, last active time, and join time
         queueLock.lock();
+        lastActiveTimeLock.lock();
+        joinTimeLock.lock();
         try {
             if (isRanked) {
                 // Find a match for ranked players
@@ -143,6 +151,8 @@ public class PlayerQueue {
         } finally {
             // Release the lock
             queueLock.unlock();
+            lastActiveTimeLock.unlock();
+            joinTimeLock.unlock();
         }
     }
 
