@@ -65,6 +65,7 @@ public class Client {
             } catch (IOException e) {
                 System.err.println("An error occurred: " + e.getMessage());
             }
+            return true;
         }
         switch (message) {
             case "TERMINATE":
@@ -425,9 +426,7 @@ public class Client {
     private void leaderboard() throws IOException {
         send("LEADERBOARD_REQUEST");
         String receivedMessage = receive();
-        if (receivedMessage != null && receivedMessage.equals("LEADERBOARD_ACKNOWLEDGE")) {
-            System.out.println("Leaderboard");
-        }
+        gui.displayLeaderboard(receivedMessage);
     }
 
     private boolean joinGame() throws IOException, InterruptedException {

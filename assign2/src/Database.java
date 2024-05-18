@@ -96,7 +96,6 @@ public class Database {
     public int getSize(){
         return data.size();
     }
-
     public class userData {
         public String username;
         public String password;
@@ -129,5 +128,16 @@ public class Database {
         public String toString() {
             return username + ", " + password + ", " + rank + ", " + token;
         }
+    }
+    public String getLeaderBoard(){
+        data.sort((a, b) -> b.rank - a.rank);
+        StringBuilder leaderboard = new StringBuilder();
+        int i = 0;
+        for (userData row : data){
+            leaderboard.append(row.username).append(": ").append(row.rank).append(",");
+            i++;
+            if(i == 10) break;
+        }
+        return leaderboard.toString();
     }
 }

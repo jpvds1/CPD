@@ -273,7 +273,8 @@ public class ClientHandler {
                 sendMessage(response);
                 return true;
             case "LEADERBOARD_REQUEST":
-                response = "LEADERBOARD_ACKNOWLEDGE";
+                response = this.getPlayer().getUsername() + ": " + this.getPlayer().getRank() + ",";
+                response += Server.database.getLeaderBoard();
                 sendMessage(response);
                 return true;
             case "GAME_ACKNOWLEDGE":

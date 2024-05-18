@@ -21,7 +21,6 @@ public class Server {
     private final ReentrantLock queueLock;
     private static List<Pair<Thread, Game>> matches;
     private final Timer timer;
-
     public Server(int port) {
         this.port = port;
         database = new Database("../database/data.csv");

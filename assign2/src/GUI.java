@@ -1,14 +1,14 @@
 import java.beans.Expression;
+import java.util.Arrays;
+import java.util.List;
 import java.util.NoSuchElementException;
 import java.util.Scanner;
 
 public class GUI {
     private Scanner scanner;
-
     public GUI() {
         this.scanner = new Scanner(System.in);
     }
-
     public int startMenu() {
         System.out.println(
                 "Welcome to tic tac toe!\n" +
@@ -18,7 +18,6 @@ public class GUI {
         );
         return getUserChoice(3);
     }
-
     public int mainMenu() {
         System.out.println(
                 "Main Menu\n" +
@@ -29,7 +28,6 @@ public class GUI {
         );
         return getUserChoice(4);
     }
-
     public int reconnectMenu() {
         System.out.println(
             "Reconnect?:\n" +
@@ -38,7 +36,6 @@ public class GUI {
         );
         return getUserChoice(2);
     }
-
     private int getUserChoice(int maxChoice) {
         int choice;
         while (true) {
@@ -60,7 +57,6 @@ public class GUI {
             }
         }
     }
-
     public String getUserInput() {
         String input = "";
         while (input.isEmpty()) {
@@ -68,35 +64,21 @@ public class GUI {
         }
         return input;
     }
-
     public void drawBoard(String board) {
         System.out.println(board.substring(0, 3));
         System.out.println(board.substring(3, 6));
         System.out.println(board.substring(6, 9));
     }
-
     public int playAgain() {
         System.out.println("Play again?\n1. Yes\n2. No\n3. Exit");
         return getUserChoice(3);
     }
-
-    public void loginMenu() {
-        System.out.println("Login\nEnter your username: ");
-    }
-
-    public void registerMenu() {
-        System.out.println("Register\nEnter your username: ");
-    }
-
-    public void game() {
-        System.out.println("Game stuff");
-    }
-
-    public void endGame() {
-        System.out.println("Game over");
-    }
-
-    public void leaderboard() {
-        System.out.println("Leaderboard");
+    public void displayLeaderboard(String leaderboard) {
+        List<String> rows = Arrays.asList(leaderboard.split(","));
+        for (String row : rows) {
+            System.out.println(row);
+        }
+        System.out.println("1. Main Menu");
+        getUserChoice(1);
     }
 }
