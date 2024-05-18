@@ -123,6 +123,16 @@ public class Database {
         }
     }
 
+    // Update the rank of a user
+    public void updateRank(String username, int newRank) {
+        for (UserData user : data) {
+            if (user.getUsername().equals(username)) {
+                user.rank = newRank;
+                return;
+            }
+        }
+    }
+
     // UserData class representing the users information
     public static class UserData {
         public String username;

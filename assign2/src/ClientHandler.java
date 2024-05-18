@@ -28,6 +28,7 @@ public class ClientHandler {
     public void sendMessage(String message) {
         try {
             clientSocket.write(ByteBuffer.wrap(message.getBytes()));
+            System.out.println("Sent message: " + message);
         } catch (IOException e) {
             System.out.println("Client error: " + e.getMessage());
         }

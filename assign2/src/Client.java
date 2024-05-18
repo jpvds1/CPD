@@ -184,7 +184,6 @@ public class Client {
                 Path filePath = Paths.get("token.txt");
                 try {
                     Files.writeString(filePath, receivedMessage);
-                    System.out.println("Token file created successfully.");
                 } catch (IOException e) {
                     System.err.println("An error occurred: " + e.getMessage());
                 }
@@ -209,7 +208,6 @@ public class Client {
         send("TOKEN");
         String receivedMessage = receive();
         if (receivedMessage == null || !receivedMessage.equals("TOKEN_ACKNOWLEDGE")) {
-            System.out.println("Token Failed");
             return false;
         }
 
@@ -222,11 +220,9 @@ public class Client {
             return false;
         }
         if (receivedMessage.equals("TOKEN_INVALID")) { // Check if token is invalid
-            System.out.println("Token failed");
             return false;
         }
         if (receivedMessage.equals("TOKEN_SUCCESSFULL")) { // Check if token is successful
-            System.out.println("Token successful");
             return true;
         }
 
@@ -274,12 +270,13 @@ public class Client {
 
     // Play a casual game
     private void casualGame() throws IOException, InterruptedException {
-        System.out.println("Casual game queue");
         send("CASUAL_REQUEST");
+
         String receivedMessage = receive();
-        if (receivedMessage != null && receivedMessage.equals("CASUAL_ACCEPTED")) {
+        if (receivedMessage != null && receivedMessage.equals("CASUAL_ACKNOWLEDGE")) {
             System.out.println("Casual game queue");
         }
+
         waitingForGame();
         playAgain();
     }
@@ -289,7 +286,7 @@ public class Client {
         send("RANKED_REQUEST");
 
         String receivedMessage = receive();
-        if (receivedMessage != null && receivedMessage.equals("RANKED_ACCEPTED")) {
+        if (receivedMessage != null && receivedMessage.equals("RANKED_ACKNOWLEDGE")) {
             System.out.println("Ranked game queue");
         }
 
@@ -337,11 +334,8 @@ public class Client {
         String board;
         int turnsLeft;
 
-        System.out.println("GameMessages: " + messages);
-
         while (true) {
             receivedMessage = receive();
-            System.out.println("Received message: " + receivedMessage);
             if (receivedMessage == null) {
                 System.out.println("Unexpected Error.");
                 break;
@@ -364,9 +358,6 @@ public class Client {
                 default: // Update board, turns left and ask for move
                     board = receivedMessage.substring(1, 10);
                     turnsLeft = Integer.parseInt(receivedMessage.substring(10));
-
-                    System.out.println("Board: " + board);
-                    System.out.println("Turns left: " + turnsLeft);
 
                     if (receivedMessage.startsWith("Y")) {
                         System.out.println("Your turn (col,row) (" + turnsLeft + " turns left)");
@@ -406,7 +397,6 @@ public class Client {
     private void send(String message) throws IOException {
         ByteBuffer buffer = ByteBuffer.wrap(message.getBytes(StandardCharsets.UTF_8));
         socketChannel.write(buffer);
-        System.out.println("Sent message to server: " + message);
     }
 
     // Receive message from server and send to handler
@@ -422,7 +412,6 @@ public class Client {
         byte[] bytes = new byte[buffer.remaining()];
         buffer.get(bytes);
         String message = new String(bytes, StandardCharsets.UTF_8);
-        System.out.println("Received message from server: " + message);
 
         if (handleMessageCases(message)) {
             return null;
@@ -488,7 +477,6 @@ public class Client {
                     Path filePath = Paths.get("token.txt");
                     try {
                         Files.writeString(filePath, token);
-                        System.out.println("Replaced token.");
                     } catch (IOException e) {
                         System.err.println("An error occurred: " + e.getMessage());
                     }
@@ -537,9 +525,7 @@ public class Client {
             while (client.joinGame()) ;
 
             client.disconnect();
-        } catch (IOException e) {
-            System.out.println("Error: " + e.getMessage());
-        } catch (InterruptedException e) {
+        } catch (IOException | InterruptedException e) {
             System.out.println("Error: " + e.getMessage());
         }
     }

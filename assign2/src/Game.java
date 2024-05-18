@@ -73,16 +73,16 @@ public class Game implements Runnable {
 
             if (checkWinCondition()) {
                 clients.get(turn).sendMessage("WIN");
-                clients.get(turn).getPlayer().setRank(clients.get(turn).getPlayer().getRank() + 10);
                 clients.get((turn + 1) % 2).sendMessage("LOSE");
-                clients.get((turn + 1) % 2).getPlayer().setRank(clients.get((turn + 1) % 2).getPlayer().getRank() - 10);
                 if (ranked) {
                     int rank;
                     rank = clients.get(turn).getPlayer().getRank() + 10;
                     clients.get(turn).getPlayer().setRank(rank);
+                    Server.database.updateRank(clients.get(turn).getPlayer().getUsername(), rank);
                     clients.get(turn).sendMessage("RANK_" + rank);
                     rank = clients.get((turn + 1) % 2).getPlayer().getRank() - 10;
                     clients.get((turn + 1) % 2).getPlayer().setRank(rank);
+                    Server.database.updateRank(clients.get((turn + 1) % 2).getPlayer().getUsername(), rank);
                     clients.get((turn + 1) % 2).sendMessage("RANK_" + rank);
                 }
                 break;
