@@ -181,7 +181,7 @@ public class Client {
 
                 // Save new token to file
                 receivedMessage = receive();
-                Path filePath = Paths.get("token.txt");
+                Path filePath = Paths.get("../Client/token.txt");
                 try {
                     Files.writeString(filePath, receivedMessage);
                 } catch (IOException e) {
@@ -198,7 +198,7 @@ public class Client {
     // Attempt login with token
     private Boolean tokenLogin() throws IOException {
         // Load token from file
-        String token = loadFromFile("token.txt");
+        String token = loadFromFile("../Client/token.txt");
         if (token.isEmpty()) {
             send("NO_TOKEN");
             return false;
@@ -474,7 +474,7 @@ public class Client {
             default:
                 if (message.startsWith("NEW_TOKEN_")) { // Server sends new token, update token file
                     String token = message.substring(10);
-                    Path filePath = Paths.get("token.txt");
+                    Path filePath = Paths.get("../Client/token.txt");
                     try {
                         Files.writeString(filePath, token);
                     } catch (IOException e) {
