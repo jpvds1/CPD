@@ -6,7 +6,9 @@ import java.sql.SQLException;
 import java.util.*;
 import java.util.concurrent.locks.ReentrantLock;
 
+// Server class to manage client connections and games
 public class Server {
+    // Fields
     int port;
     private ServerSocketChannel serverSocket;
     public static Database database;
@@ -14,15 +16,19 @@ public class Server {
     public static List<ClientHandler> players;
     private final ReentrantLock queueLock;
     private static List<Pair<Thread, Game>> matches;
-    private final Timer timer;
+
+    // Constructor to initialize the Server object
     public Server(int port) {
+        // Initialize the server fields
         this.port = port;
         database = new Database("../database/data.csv");
         players = new LinkedList<>();
         this.queueLock = new ReentrantLock();
         playerQueue = new PlayerQueue(queueLock);
         matches = new LinkedList<>();
-        timer = new Timer(true);
+
+        // Periodic task to change tokens
+        Timer timer = new Timer(true);
         timer.scheduleAtFixedRate(new TimerTask() {
             @Override
             public void run() {
@@ -30,6 +36,8 @@ public class Server {
             }
         }, 300000, 300000);
     }
+
+    // Token change method
     private void changeTokens() {
         String token;
         for (ClientHandler client : players) {
@@ -39,29 +47,66 @@ public class Server {
             client.sendMessage("NEW_TOKEN_" + token);
         }
     }
+
+    // Start the server
     private void start() {
+        // Add a shutdown hook to stop the server
         Runtime.getRuntime().addShutdownHook(new Thread(this::stop));
         try {
+            // Open a server socket and bind it to the port
             serverSocket = ServerSocketChannel.open();
             serverSocket.bind(new InetSocketAddress(port));
             System.out.println("Server started on port " + port);
         } catch (IOException e) {
             System.out.println("Server error: " + e.getMessage());
+            System.exit(1);
         }
     }
+
+    // Run the server
     private void run() {
+        // Set the connection and match threads
+        setConnectionThread();
+        setMatchesThread();
+    }
+
+    // Stop the server
+    private void stop() {
+        // Shutdown the player queue and interrupt all game threads
+        playerQueue.shutdown();
+        for (Pair<Thread, Game> match : matches) {
+            match.getFirst().interrupt();
+        }
+        // Disconnect all clients and save the database
+        for (ClientHandler client : players) {
+            client.disconnectClient();
+        }
+        database.save("../database/data.csv");
+        System.out.println("Server stopped");
+        try {
+            // Close the server socket
+            serverSocket.close();
+        } catch (IOException e) {
+            System.out.println("Server error: " + e.getMessage());
+        }
+    }
+
+    // Thread for accepting client connections
+    private void setConnectionThread() {
         Thread connectThread = new Thread(() -> {
             while (true) {
                 try {
+                    // Accept a client connection
                     SocketChannel clientSocket = serverSocket.accept();
                     System.out.println("Client connected: " + clientSocket.getRemoteAddress());
+                    // Start a new client handler thread
                     Runnable newClientHandlerRunnable = () -> {
                         ClientHandler clientHandler = new ClientHandler(clientSocket);
                         try {
                             while (true) {
+                                // Receive and handle messages from the client
                                 String message = clientHandler.receiveMessage();
                                 System.out.println("Received message: " + message);
-
                                 if (!clientHandler.handleMessage(message)) break;
                             }
                         } catch (IOException e) {
@@ -76,21 +121,27 @@ public class Server {
                             }
                         }
                     };
+                    // Start the client handler thread
                     new Thread(newClientHandlerRunnable).start();
                 } catch (IOException e) {
                     System.out.println("Server error: " + e.getMessage());
                 }
             }
         });
+        // Start the connection thread
+        connectThread.start();
+    }
 
+    // Thread for managing match-making
+    private void setMatchesThread() {
         Thread matchThread = new Thread(() -> {
             while (true) {
+                // Lock the player queue and wait for players
                 queueLock.lock();
                 try {
-
-
+                    // Wait for players to join the queue
                     playerQueue.getQueueCondition().await();
-
+                    // Find and start casual matches
                     List<ClientHandler> casualPlayers = playerQueue.getMatchPlayers(false);
                     if (!casualPlayers.isEmpty()) {
                         System.out.println("Match found: " + casualPlayers.get(0).getPlayer().getUsername() + " vs " + casualPlayers.get(1).getPlayer().getUsername());
@@ -99,7 +150,7 @@ public class Server {
                         matches.add(new Pair<>(gameThread, game));
                         gameThread.start();
                     }
-
+                    // Find and start ranked matches
                     List<ClientHandler> rankedPlayers = playerQueue.getMatchPlayers(true);
                     if (!rankedPlayers.isEmpty()) {
                         System.out.println("Match found: " + rankedPlayers.get(0).getPlayer().getUsername() + " vs " + rankedPlayers.get(1).getPlayer().getUsername());
@@ -111,30 +162,16 @@ public class Server {
                 } catch (InterruptedException e) {
                     System.out.println("Server error: " + e.getMessage());
                 } finally {
+                    // Release the player queue lock
                     queueLock.unlock();
                 }
             }
         });
-
-        connectThread.start();
+        // Start the match-making thread
         matchThread.start();
     }
-    private void stop() {
-        playerQueue.shutdown();
-        for (Pair<Thread, Game> match : matches) {
-            match.getFirst().interrupt();
-        }
-        for (ClientHandler client : players) {
-            client.disconnectClient();
-        }
-        database.save("../database/data.csv");
-        System.out.println("Server stopped");
-        try {
-            serverSocket.close();
-        } catch (IOException e) {
-            System.out.println("Server error: " + e.getMessage());
-        }
-    }
+
+    // Main method to start the server
     public static void main(String[] args) {
         int port;
         if (args.length != 1) {
