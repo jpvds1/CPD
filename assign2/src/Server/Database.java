@@ -87,7 +87,7 @@ public class Database {
         return 100;
     }
 
-    // Retrie the leaderboard of the top 10 users + the user's rank
+    // Retrieve the leaderboard of the top 10 users + the user's rank
     public String getLeaderBoard() {
         PriorityQueue<UserData> pq = new PriorityQueue<>((a, b) -> b.getRank() - a.getRank());
         pq.addAll(data);

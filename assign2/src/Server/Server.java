@@ -13,7 +13,8 @@ import java.util.concurrent.locks.ReentrantLock;
 // Server class to manage client connections and games
 public class Server {
     // Fields
-    int port;
+    private final int port;
+    private final String address;
     private ServerSocketChannel serverSocket;
     public static Database database;
     public static PlayerQueue playerQueue;
@@ -24,9 +25,10 @@ public class Server {
     private final ReentrantLock matchesLock;
 
     // Constructor to initialize the Server object
-    public Server(int port) {
+    public Server(String address, int port) {
         // Initialize the server fields
         this.port = port;
+        this.address = address;
         database = new Database("../database/data.csv");
         players = new LinkedList<>();
         matches = new LinkedList<>();
@@ -65,7 +67,7 @@ public class Server {
         try {
             // Open a server socket and bind it to the port
             serverSocket = ServerSocketChannel.open();
-            serverSocket.bind(new InetSocketAddress(port));
+            serverSocket.bind(new InetSocketAddress(address, port));
             System.out.println("Server started on port " + port);
         } catch (IOException e) {
             System.out.println("Server error: " + e.getMessage());
@@ -185,13 +187,16 @@ public class Server {
     // Main method to start the server
     public static void main(String[] args) {
         int port;
-        if (args.length != 1) {
+        String address;
+        if (args.length != 2) {
             port = 8080;
+            address = "localhost";
         } else {
-            port = Integer.parseInt(args[0]);
+            address = args[0];
+            port = Integer.parseInt(args[1]);
         }
 
-        Server server = new Server(port);
+        Server server = new Server(address, port);
         server.start();
         server.run();
     }

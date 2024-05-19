@@ -85,7 +85,7 @@ public class PlayerQueue {
                     break;
                 }
             }
-            System.out.println("TO REPLACE JOINTIME");
+
             for (Map.Entry<ClientHandler, Long> entry : joinTime.entrySet()) {
                 if (entry.getKey().equals(oldClient)) {
                     System.out.println("Replacing client: " + oldClient.getPlayer().getUsername() + " with " + newClient.getPlayer().getUsername());
