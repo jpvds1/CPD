@@ -39,10 +39,10 @@ This is a multiplayer Tic Tac Toe game that requires at least three terminals: o
     java Client.Client
     ```
 
-3. The user can specify one optional argument: the port. If no argument is provided, the default value will be "8080". Example:
+3. The user can specify two optional arguments: the hostname and the port. If no argument is provided, the default values will be "localhost" and "8080". Example:
 
     ```sh
-    java Client.Client 8080
+    java Client.Client localhost 8080
     ```
 
 ## Example Usage
@@ -65,10 +65,10 @@ java Client.Client
 java Server.Server customHost 9090
 ```
 
-### Specifying Custom Port for the Client
+### Specifying Custom Host and  Port for the Client
 
 ```sh
-java Client.Client 9090
+java Client.Client customHost 9090
 ```
 
 
@@ -76,7 +76,18 @@ java Client.Client 9090
 
 - Ensure that the server is running before starting the clients.
 - Each player needs a separate terminal to run their client instance.
-- The server and client must use the same port for communication.
-- Ensure that all required files exist.
+- The server and client must use the same port and hostname for communication.
+- Ensure that all required files exist. (Client/token.txt, database/data.csv)
+- Due to the use of tokens, in order to login or register into different users, the token file needs to be changed between authentications.
+
+# Game Rules
+
+Players exchange turns while placing their respective symbols into the board. 
+
+A player wins after placing three symbols in a straight line, be it, vertically, horizontally, or diagonally.
+
+After placing their 3rd symbol, every time they play, their oldest symbol will disappear from the board. A user can play on the same spot of the symbol that is bound to disappear at the end of the turn.
+
+To keep games from going on forever, there is a limit of 50 turns, after which, the game will end in a draw.
 
 Follow these instructions to set up and run your multiplayer Tic Tac Toe game. Enjoy playing!
